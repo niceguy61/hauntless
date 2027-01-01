@@ -1,6 +1,6 @@
 [package]
 name = "hauntless"
-version = "0.2.0"
+version = "0.3.0"
 description = "Leftover file cleaner and security checker"
 authors = ["you"]
 edition = "2024"
@@ -35,6 +35,7 @@ sysinfo = "0.33"
 regex = "1"
 rusqlite = { version = "0.32", features = ["bundled"] }
 tauri-plugin-updater = "2"
+keyring = { version = "3.6.3", features = ["windows-native", "apple-native"] }
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"

@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
+  AiProvider,
+  CliStatus,
   CveReport,
   DeleteReport,
   DepTrace,
@@ -99,20 +101,16 @@ export const api = {
   setLanguage: (language: string) =>
     invoke<Settings>("set_language", { language }),
 
-  setLlm: (
-    baseUrl: string,
-    apiKey: string,
+  /** apiKey가 null이면 저장된 키를 그대로 두고, 빈 문자열이면 지운다. */
+  setAi: (
+    provider: AiProvider,
     model: string,
-    temperature?: number,
-    maxTokens?: number,
-  ) =>
-    invoke<Settings>("set_llm", {
-      baseUrl,
-      apiKey,
-      model,
-      temperature: temperature ?? null,
-      maxTokens: maxTokens ?? null,
-    }),
+    baseUrl: string | null,
+    apiKey: string | null,
+  ) => invoke<Settings>("set_ai", { provider, model, baseUrl, apiKey }),
+  aiCliStatus: () => invoke<CliStatus[]>("ai_cli_status"),
+  aiKeyStatus: () => invoke<AiProvider[]>("ai_key_status"),
+  aiTest: () => invoke<string>("ai_test"),
 
   defenderAvailable: () => invoke<boolean>("defender_available"),
 

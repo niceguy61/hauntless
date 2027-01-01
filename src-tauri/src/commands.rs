@@ -431,25 +431,31 @@ pub fn set_scan_roots(roots: Vec<String>) -> Result<crate::settings::Settings, S
 }
 
 #[tauri::command]
-pub fn set_llm(
-    base_url: String,
-    api_key: String,
+pub fn set_ai(
+    provider: String,
     model: String,
-    temperature: Option<f32>,
-    max_tokens: Option<u32>,
+    base_url: Option<String>,
+    api_key: Option<String>,
 ) -> Result<crate::settings::Settings, String> {
-    let mut s = crate::settings::load();
-    s.llm_base_url = base_url;
-    s.llm_api_key = api_key;
-    s.llm_model = model;
-    if let Some(t) = temperature {
-        s.llm_temperature = t;
-    }
-    if let Some(m) = max_tokens {
-        s.llm_max_tokens = m;
-    }
-    crate::settings::save(&s)?;
-    Ok(s)
+    crate::ai::configure(&provider, &model, base_url.as_deref(), api_key.as_deref())
+}
+
+#[tauri::command]
+pub async fn ai_cli_status() -> Result<Vec<crate::ai::cli::CliStatus>, String> {
+    tauri::async_runtime::spawn_blocking(crate::ai::cli::status_all)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// 저장된 키가 있는 연결 방식의 이름만 돌려준다. 키 값은 화면으로 보내지 않는다.
+#[tauri::command]
+pub fn ai_key_status() -> Vec<&'static str> {
+    crate::ai::providers_with_key()
+}
+
+#[tauri::command]
+pub async fn ai_test() -> Result<String, String> {
+    crate::ai::test().await
 }
 
 #[tauri::command]

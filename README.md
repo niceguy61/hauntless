@@ -115,8 +115,23 @@ macOS용은 준비 중이며 아직 내려받을 수 있는 파일이 없습니�
 ### 그 밖에
 
 - **대시보드:** 정리할 수 있는 용량, CPU·메모리·GPU·디스크 상태, 지금까지의 정리 이력
-- **AI 해설(선택):** 파일이 무엇인지, 지워도 되는지 설명합니다. 설정에서 OpenAI 호환 API의 주소와 키를 넣으면 쓸 수 있습니다.
+- **AI 해설(선택):** 파일이 무엇인지, 지워도 되는지 설명합니다. 연결 방법은 아래 [AI 연결](#ai-연결)에 있습니다.
 - **한국어와 영어 화면**
+
+## AI 연결
+
+설정 → AI 연결에서 세 가지 중 하나를 고릅니다.
+
+| 방식 | 필요한 것 | 요금 |
+|---|---|---|
+| 구독 중인 CLI | 이 PC에 설치하고 로그인한 Claude Code, Codex, Grok Build 중 하나 | 구독 사용량에서 차감 |
+| API 키 | Anthropic, OpenAI, xAI(Grok), NVIDIA 중 한 곳의 키 | 사용한 만큼 과금될 수 있음 |
+| 직접 입력 | Ollama, LM Studio 같은 OpenAI 호환 주소와 모델 이름 | 서버에 따라 다름 |
+
+- 구독 방식은 설치된 CLI를 그대로 실행합니다. 로그인은 각 CLI에서 직접 하며, Hauntless는 로그인 정보를 읽거나 저장하지 않습니다.
+- 파일 이름에 섞인 지시문에 속지 않도록, CLI의 파일 접근과 명령 실행 기능을 끄고 빈 폴더에서 실행합니다.
+- API 키는 설정 파일이 아니라 Windows 자격 증명 관리자나 macOS 키체인에 보관합니다.
+- Hauntless는 Anthropic, OpenAI, xAI와 관련이 없는 별개의 앱입니다. 각 서비스의 약관과 사용 한도가 적용됩니다.
 
 ## 외부로 보내는 정보
 
@@ -127,7 +142,7 @@ macOS용은 준비 중이며 아직 내려받을 수 있는 파일이 없습니�
 | 취약점 검사 | OSV.dev, CISA | 패키지 이름과 버전(OSV.dev만) |
 | 원인 추적과 패치 | npm 등 패키지 저장소 | 패키지 이름과 버전 |
 | 업데이트 확인 | GitHub | 없음(최신 버전 정보를 내려받음) |
-| AI 해설 | 설정에 입력한 API 주소 | 선택한 항목의 이름, 경로, 크기, 파일 수, 수정 시기, 찾은 이유 |
+| AI 해설 | 설정에서 고른 AI 서비스 | 선택한 항목의 이름, 경로, 크기, 파일 수, 수정 시기, 찾은 이유 |
 | Docker 이미지 검사 | Docker Scout | `docker scout` 명령이 처리 |
 | 화면의 서비스 로고 | Google | 로고를 내려받을 사이트 주소 |
 
@@ -141,7 +156,7 @@ npm run tauri dev      # 개발 실행
 npm run tauri build    # 설치 파일 만들기
 ```
 
-AI 해설의 기본값은 `.env`의 `NVIDIA_API_KEY`, `NVIDIA_BASE_URL`, `NVIDIA_MODEL`로도 넣을 수 있습니다.
+NVIDIA 연결의 기본값은 `.env`의 `NVIDIA_API_KEY`, `NVIDIA_BASE_URL`, `NVIDIA_MODEL`로도 넣을 수 있습니다.
 
 화면은 React와 TypeScript, 나머지는 Rust와 Tauri 2로 만들었습니다.
 
@@ -153,6 +168,7 @@ src-tauri/src/
   origin.rs autofix.rs   원인 추적, 패치
   secrets.rs         비밀키 검사
   dev_env.rs docker.rs   캐시와 Docker 정리
+  ai/                AI 해설 (구독 CLI, API 키, 직접 입력)
   safety.rs          격리, 복구, 보호 경로
 scripts/release.mjs  서명된 설치 파일과 업데이트 정보 만들기
 ```

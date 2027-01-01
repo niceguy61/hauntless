@@ -71,11 +71,28 @@ export interface Settings {
   large_file_threshold_mb: number;
   scan_roots: string[];
   language: string;
+  ai_provider: AiProvider;
+  /** 연결 방식별로 고른 모델. 없으면 기본 모델. */
+  ai_models: Partial<Record<AiProvider, string>>;
   llm_base_url: string;
-  llm_api_key: string;
-  llm_model: string;
-  llm_temperature: number;
-  llm_max_tokens: number;
+}
+
+export type AiProvider =
+  | "claude_cli"
+  | "codex_cli"
+  | "grok_cli"
+  | "anthropic"
+  | "openai"
+  | "xai"
+  | "nvidia"
+  | "endpoint";
+
+export interface CliStatus {
+  provider: AiProvider;
+  path: string | null;
+  version: string | null;
+  logged_in: boolean;
+  api_billing: boolean;
 }
 
 export interface ThreatResult {

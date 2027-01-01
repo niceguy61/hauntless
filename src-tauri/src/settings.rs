@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -12,11 +13,19 @@ pub struct Settings {
     pub scan_roots: Vec<String>,
     #[serde(default = "default_language")]
     pub language: String,
-    #[serde(default = "default_llm_base")]
-    pub llm_base_url: String,
+    /// AI 연결 방식 (`ai::PROVIDERS`의 id). 비어 있으면 v0.2.0 이하의 설정이다.
     #[serde(default)]
+    pub ai_provider: String,
+    /// 연결 방식별로 고른 모델. 없으면 기본 모델을 쓴다.
+    #[serde(default)]
+    pub ai_models: BTreeMap<String, String>,
+    /// 직접 입력한 엔드포인트 주소
+    #[serde(default)]
+    pub llm_base_url: String,
+    /// v0.2.0 이하가 키를 적어 두던 자리. 자격 증명 저장소로 옮기면 비운다.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub llm_api_key: String,
-    #[serde(default = "default_llm_model")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub llm_model: String,
     #[serde(default = "default_llm_temp")]
     pub llm_temperature: f32,
@@ -26,14 +35,6 @@ pub struct Settings {
 
 fn default_threshold() -> u64 {
     100
-}
-
-fn default_llm_base() -> String {
-    "https://integrate.api.nvidia.com/v1".to_string()
-}
-
-fn default_llm_model() -> String {
-    "z-ai/glm-5.3-flash".to_string()
 }
 
 fn default_llm_temp() -> f32 {
@@ -55,9 +56,11 @@ impl Default for Settings {
             large_file_threshold_mb: 100,
             scan_roots: Vec::new(),
             language: "ko".to_string(),
-            llm_base_url: default_llm_base(),
+            ai_provider: "nvidia".to_string(),
+            ai_models: BTreeMap::new(),
+            llm_base_url: String::new(),
             llm_api_key: String::new(),
-            llm_model: default_llm_model(),
+            llm_model: String::new(),
             llm_temperature: default_llm_temp(),
             llm_max_tokens: default_llm_maxtok(),
         }
@@ -79,6 +82,11 @@ pub fn default_exclusions() -> Vec<String> {
 /// 설정·이력·격리함이 있는 폴더. 설치 폴더(%LOCALAPPDATA%\\Hauntless)와 겹치지 않는 이름을 쓴다.
 pub fn settings_dir() -> PathBuf {
     static DIR: OnceLock<PathBuf> = OnceLock::new();
+    // 개발 빌드에서는 실제 데이터를 건드리지 않고 시험할 수 있게 폴더를 바꿀 수 있다.
+    #[cfg(debug_assertions)]
+    if let Some(dir) = std::env::var_os("HAUNTLESS_DATA_DIR") {
+        return PathBuf::from(dir);
+    }
     DIR.get_or_init(|| data_dir_in(&dirs::data_local_dir().unwrap_or_else(std::env::temp_dir)))
         .clone()
 }
@@ -178,7 +186,13 @@ pub fn check_roots(roots: &[PathBuf]) -> Result<(), String> {
 pub fn load() -> Settings {
     let path = settings_path();
     match std::fs::read_to_string(&path) {
-        Ok(text) => serde_json::from_str(&text).unwrap_or_default(),
+        Ok(text) => {
+            let mut s: Settings = serde_json::from_str(&text).unwrap_or_default();
+            if crate::ai::migrate(&mut s, crate::ai::keys::set) {
+                let _ = save(&s);
+            }
+            s
+        }
         Err(_) => {
             let s = Settings::default();
             let _ = save(&s);
