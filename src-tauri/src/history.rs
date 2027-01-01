@@ -12,9 +12,7 @@ pub struct HistoryEvent {
 }
 
 fn db_path() -> PathBuf {
-    let dir = dirs::data_local_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("GhostBusters");
+    let dir = crate::settings::settings_dir();
     let _ = std::fs::create_dir_all(&dir);
     dir.join("history.db")
 }

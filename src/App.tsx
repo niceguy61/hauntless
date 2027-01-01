@@ -631,10 +631,10 @@ function Sidebar({
         <GhostMark size={38} float />
         <div className="leading-tight">
           <p className="text-[15px] font-bold tracking-tight text-ink">
-            Ghost<span className="text-gb">Buster</span>
+            Haunt<span className="text-proton">less</span>
           </p>
           <p className="text-xs uppercase tracking-[0.08em] text-faint">
-            Windows Cleaner
+            {t("app.tagline")}
           </p>
         </div>
       </div>
@@ -710,7 +710,7 @@ function Sidebar({
           />
         </BadgeLink>
         <BadgeLink
-          href="https://github.com/niceguy61/windows_cleaner"
+          href="https://github.com/niceguy61/hauntless"
           title="GitHub"
         >
           <img

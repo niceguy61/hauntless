@@ -132,7 +132,7 @@ async fn chat(system: &str, user: &str) -> Result<String, String> {
 }
 
 pub async fn explain(ghost: &Ghost) -> Result<String, String> {
-    let system = "당신은 Windows 정리 도우미 'GhostBuster'의 분석가입니다. 사용자 프로필에 남은 잔여 파일/폴더(고스트)가 무엇인지, 왜 남았는지, 지워도 안전한지를 초보자도 이해할 수 있게 한국어로 설명합니다. 정확하고 간결하게 2~3문장으로 답하고, 마지막에 '안전도: 높음/보통/낮음'을 한 줄로 덧붙이세요. 이모지는 쓰지 마세요.";
+    let system = "당신은 Windows 정리 도우미 'Hauntless'의 분석가입니다. 사용자 프로필에 남은 잔여 파일/폴더(고스트)가 무엇인지, 왜 남았는지, 지워도 안전한지를 초보자도 이해할 수 있게 한국어로 설명합니다. 정확하고 간결하게 2~3문장으로 답하고, 마지막에 '안전도: 높음/보통/낮음'을 한 줄로 덧붙이세요. 이모지는 쓰지 마세요.";
     let user = format!(
         "다음 '고스트' 항목을 분석해 주세요.\n\n{}\n\n이 항목이 무엇인지, 왜 남았는지, 지워도 되는지 설명해 주세요.",
         build_ghost_prompt(ghost)

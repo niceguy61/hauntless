@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Settings {
@@ -75,10 +76,22 @@ pub fn default_exclusions() -> Vec<String> {
     ]
 }
 
+/// 설정·이력·격리함이 있는 폴더. 설치 폴더(%LOCALAPPDATA%\\Hauntless)와 겹치지 않는 이름을 쓴다.
 pub fn settings_dir() -> PathBuf {
-    dirs::data_local_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("GhostBusters")
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| data_dir_in(&dirs::data_local_dir().unwrap_or_else(std::env::temp_dir)))
+        .clone()
+}
+
+/// 이전 이름(GhostBusters)으로 만든 폴더가 있으면 새 이름으로 옮긴다.
+/// 옮기지 못하면(다른 프로그램이 사용 중 등) 이번 실행에서는 이전 폴더를 그대로 쓴다.
+fn data_dir_in(base: &Path) -> PathBuf {
+    let current = base.join("HauntlessData");
+    let old = base.join("GhostBusters");
+    if !current.exists() && old.exists() && std::fs::rename(&old, &current).is_err() {
+        return old;
+    }
+    current
 }
 
 fn settings_path() -> PathBuf {
@@ -184,6 +197,49 @@ pub fn save(settings: &Settings) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn temp_base(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("hauntless-{name}-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn moves_data_from_old_name() {
+        let base = temp_base("move");
+        let old = base.join("GhostBusters");
+        std::fs::create_dir_all(old.join("Quarantine")).unwrap();
+        std::fs::write(old.join("settings.json"), "{}").unwrap();
+
+        let dir = data_dir_in(&base);
+        assert_eq!(dir, base.join("HauntlessData"));
+        assert!(dir.join("settings.json").exists() && dir.join("Quarantine").exists());
+        assert!(!old.exists());
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn keeps_new_data_when_both_exist() {
+        let base = temp_base("both");
+        std::fs::create_dir_all(base.join("GhostBusters")).unwrap();
+        std::fs::create_dir_all(base.join("HauntlessData")).unwrap();
+        assert_eq!(data_dir_in(&base), base.join("HauntlessData"));
+        assert!(base.join("GhostBusters").exists());
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn uses_old_folder_while_it_is_locked() {
+        let base = temp_base("lock");
+        let old = base.join("GhostBusters");
+        std::fs::create_dir_all(&old).unwrap();
+        let held = std::fs::File::create(old.join("history.db")).unwrap();
+        assert_eq!(data_dir_in(&base), old);
+        drop(held);
+        assert_eq!(data_dir_in(&base), base.join("HauntlessData"));
+        std::fs::remove_dir_all(base).unwrap();
+    }
 
     fn p(v: &[&str]) -> Vec<PathBuf> {
         v.iter().map(PathBuf::from).collect()

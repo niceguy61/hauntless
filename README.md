@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/banner.png" width="920" alt="GhostBuster" />
+  <img src="docs/banner.png" width="920" alt="Hauntless" />
 </p>
 
-<h1 align="center">GhostBuster</h1>
+<h1 align="center">Hauntless</h1>
 
 <p align="center">
   지운 뒤에도 <b>망령처럼</b> 남은 잔여 파일·폴더를 찾아 <b>퇴치</b>하고,<br/>
@@ -37,7 +37,7 @@
 
 ## 컨셉
 
-Windows 사용자 프로필에는 앱을 지운 뒤에도 찌꺼기가 쌓인다. GhostBuster는 프로필/드라이브를
+Windows 사용자 프로필에는 앱을 지운 뒤에도 찌꺼기가 쌓인다. Hauntless는 프로필/드라이브를
 스캔해 **"고스트"**를 찾아내고, **왜 고스트인지 근거를 설명한 뒤**, 사용자가 확인하면
 **되돌릴 수 있게(격리)** 안전하게 퇴치한다. 여기에 개발자 환경 정리까지 더했다.
 
@@ -101,11 +101,14 @@ Windows 사용자 프로필에는 앱을 지운 뒤에도 찌꺼기가 쌓인다
 **[Releases](../../releases)** 에서 설치 파일을 받아 실행 (관리자 권한 불필요):
 
 ```
-GhostBuster_0.1.6_x64-setup.exe
+Hauntless_0.2.0_x64-setup.exe
 ```
 
 v0.1.6부터는 새 버전이 나오면 앱이 알려주고 그 자리에서 업데이트합니다. v0.1.5 이하(MSI)에서는
 한 번만 직접 설치해야 합니다.
+
+v0.1.6까지의 이름은 GhostBuster였습니다. v0.1.6에서 업데이트하면 설정과 격리함을 그대로 이어받고 이전 앱은
+자동으로 제거됩니다. v0.1.5 이하(MSI)를 쓰고 있다면 설치 후 Windows 설정에서 GhostBuster를 제거해 주세요.
 
 ## 빌드
 
@@ -125,7 +128,8 @@ npm run release                                  # 서명된 설치 파일과 la
 npm run release -- --publish --notes notes.md    # 위 빌드 후 GitHub 릴리스 공개
 ```
 
-업데이터 서명 키는 AWS Parameter Store(`/ghostbuster/updater/*`)에서 읽습니다. 모든 공개 릴리스에는
+업데이터 서명 키는 AWS Parameter Store(`/ghostbuster/updater/*`)에서 읽습니다(이전 이름의 경로지만
+같은 키를 계속 써야 기존 설치본이 업데이트를 받으므로 바꾸지 않습니다). 모든 공개 릴리스에는
 `latest.json`이 있어야 합니다. 빠지면 설치된 앱이 업데이트를 찾지 못합니다.
 
 ### AI 해설 (선택) — `.env`
@@ -159,4 +163,4 @@ docs/screenshots/         # README 스크린샷
 ## 로드맵
 - AI 해설 일괄 요약 · 예약 스캔 · 실배포용 코드서명(OV/EV)
 
-<p align="center"><sub>Kiro Hackathon · 👻 GhostBuster</sub></p>
+<p align="center"><sub>Kiro Hackathon · 👻 Hauntless</sub></p>

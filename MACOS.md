@@ -1,7 +1,14 @@
-# Building GhostBuster on macOS
+# Building Hauntless on macOS
 
-This branch (`mac`) is the cross-platform variant. The Windows-only features are
-`#[cfg]`-gated so the app compiles and runs on macOS. `main` remains the Windows build.
+Build from `main`. The Windows-only features are `#[cfg]`-gated so the app compiles
+and runs on macOS.
+
+If you cloned the repository under its old name, point it at the new address:
+
+```bash
+git remote set-url origin https://github.com/niceguy61/hauntless.git
+git switch main && git pull
+```
 
 ## Requirements
 
@@ -13,12 +20,12 @@ This branch (`mac`) is the cross-platform variant. The Windows-only features are
 ## Build
 
 ```bash
-git clone -b mac https://github.com/niceguy61/windows_cleaner.git
-cd windows_cleaner
+git clone https://github.com/niceguy61/hauntless.git
+cd hauntless
 npm install
 npm run tauri build
-# → src-tauri/target/release/bundle/dmg/GhostBuster_*.dmg
-#   (+ bundle/macos/GhostBuster.app)
+# → src-tauri/target/release/bundle/dmg/Hauntless_*.dmg
+#   (+ bundle/macos/Hauntless.app)
 ```
 
 The DMG is built for your host architecture automatically. To build both:
@@ -31,7 +38,7 @@ npm run tauri build -- --target universal-apple-darwin
 ## Notes / limitations on macOS
 
 - **Un-signed DMG**: Gatekeeper will warn. Open with right-click → Open, or:
-  `xattr -dr com.apple.quarantine /Applications/GhostBuster.app`
+  `xattr -dr com.apple.quarantine /Applications/Hauntless.app`
   For distribution, sign & notarize with an Apple Developer ID (Tauri `bundle.macOS`).
 - **No registry** on macOS → registry-based "orphan app data" detection is disabled
   (icons/shortcuts/temp/large-file scans still work).

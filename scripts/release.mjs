@@ -11,7 +11,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const REPO = "niceguy61/windows_cleaner";
+const REPO = "niceguy61/hauntless";
+// 이름이 바뀌기 전에 만든 경로다. 같은 키를 계속 써야 기존 설치본이 업데이트를 받는다.
 const PARAM = "/ghostbuster/updater";
 const REGION = process.env.GHOSTBUSTER_AWS_REGION ?? "ap-northeast-2";
 
@@ -78,7 +79,7 @@ const built = spawnSync(
 );
 if (built.status !== 0) fail("빌드에 실패했습니다.");
 
-const name = `GhostBuster_${version}_x64-setup.exe`;
+const name = `Hauntless_${version}_x64-setup.exe`;
 const nsis = path.join(root, "src-tauri/target/release/bundle/nsis", name);
 const out = path.join(root, "src-tauri/target/release/bundle/release");
 fs.mkdirSync(out, { recursive: true });
@@ -109,6 +110,6 @@ if (publish) {
   // 두 파일이 모두 올라간 뒤에 공개되도록 draft로 만든 다음 공개로 바꾼다.
   const gh = (a) => execFileSync("gh", a, { cwd: root, stdio: "inherit" });
   gh(["release", "create", tag, installer, manifest, "--repo", REPO, "--verify-tag",
-    "--draft", "--title", `GhostBuster ${tag}`, "--notes-file", path.resolve(notesFile)]);
+    "--draft", "--title", `Hauntless ${tag}`, "--notes-file", path.resolve(notesFile)]);
   gh(["release", "edit", tag, "--repo", REPO, "--draft=false", "--latest"]);
 }

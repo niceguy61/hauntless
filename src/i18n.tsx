@@ -5,7 +5,7 @@ export type Lang = "ko" | "en";
 type Dict = Record<string, string>;
 
 const ko: Dict = {
-  "app.tagline": "Windows Cleaner",
+  "app.tagline": "Clean & Secure",
   "nav.dashboard": "대시보드",
   "nav.scan": "스캔",
   "nav.quarantine": "격리함",
@@ -325,7 +325,7 @@ const ko: Dict = {
 };
 
 const en: Dict = {
-  "app.tagline": "Windows Cleaner",
+  "app.tagline": "Clean & Secure",
   "nav.dashboard": "Dashboard",
   "nav.scan": "Scan",
   "nav.quarantine": "Quarantine",

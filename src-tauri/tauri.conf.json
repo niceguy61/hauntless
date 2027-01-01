@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "GhostBuster",
-  "version": "0.1.6",
-  "identifier": "com.ghostbuster.windowcleaner",
+  "productName": "Hauntless",
+  "version": "0.2.0",
+  "identifier": "io.github.niceguy61.hauntless",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "GhostBuster — 고스트 파일 퇴치",
+        "title": "Hauntless — 고스트 파일 퇴치",
         "width": 1180,
         "height": 780,
         "minWidth": 960,
@@ -29,12 +29,13 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDYyNjMxNzY3M0VCNDQxODIKUldTQ1FiUStaeGRqWWxJTDVhWWFlZlBDRURsL2FRenBvYzBCbmRPOHNETEE3djR2REl3SWNQTUcK",
       "endpoints": [
-        "https://github.com/niceguy61/windows_cleaner/releases/latest/download/latest.json"
+        "https://github.com/niceguy61/hauntless/releases/latest/download/latest.json"
       ]
     }
   },
   "bundle": {
     "active": true,
+    "publisher": "Hauntless",
     "targets": "all",
     "macOS": {
       "minimumSystemVersion": "10.15"

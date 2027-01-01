@@ -31,10 +31,7 @@ pub struct Manifest {
 }
 
 pub fn quarantine_root() -> PathBuf {
-    dirs::data_local_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("GhostBusters")
-        .join("Quarantine")
+    crate::settings::settings_dir().join("Quarantine")
 }
 
 fn normalize(path: &Path) -> String {
@@ -257,8 +254,9 @@ pub fn restore(scan_id: &str) -> Result<u64, String> {
         serde_json::from_str(&text).map_err(|e| format!("manifest 파싱 실패: {e}"))?;
 
     let mut restored = 0u64;
+    let mut failed = 0u64;
     for entry in &manifest.entries {
-        let src = PathBuf::from(&entry.quarantine_path);
+        let src = quarantined_file(&dir, &entry.quarantine_path);
         let dst = PathBuf::from(&entry.original_path);
         if !src.exists() {
             continue;
@@ -268,10 +266,26 @@ pub fn restore(scan_id: &str) -> Result<u64, String> {
         }
         if move_path(&src, &dst).is_ok() {
             restored += 1;
+        } else {
+            failed += 1;
         }
+    }
+    // 되돌리지 못한 파일이 남아 있으면 격리 폴더를 지우지 않는다.
+    if failed > 0 {
+        return Err(format!("{failed}개 항목을 복구하지 못해 격리함에 남겨 두었습니다."));
     }
     let _ = fs::remove_dir_all(&dir);
     Ok(restored)
+}
+
+/// 격리된 파일의 현재 위치. manifest에는 격리 당시의 절대 경로가 있으므로,
+/// 데이터 폴더가 옮겨진 뒤에는 지금 격리 폴더에서 같은 이름을 찾는다.
+fn quarantined_file(dir: &Path, recorded: &str) -> PathBuf {
+    let recorded = PathBuf::from(recorded);
+    match recorded.file_name().map(|n| dir.join(n)) {
+        Some(here) if here.exists() => here,
+        _ => recorded,
+    }
 }
 
 pub fn purge(scan_id: &str) -> Result<(), String> {
@@ -280,15 +294,12 @@ pub fn purge(scan_id: &str) -> Result<(), String> {
 }
 
 pub fn audit_log(report: &DeleteReport) -> PathBuf {
-    let root = dirs::data_local_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("GhostBusters")
-        .join("logs");
+    let root = crate::settings::settings_dir().join("logs");
     let _ = fs::create_dir_all(&root);
     let path = root.join(format!("{}.log", report.scan_id));
     let mut lines = Vec::new();
     lines.push(format!(
-        "== GhostBusters cleanup {} (quarantine={}) ==",
+        "== Hauntless cleanup {} (quarantine={}) ==",
         report.scan_id, report.quarantined
     ));
     for item in &report.items {
@@ -302,4 +313,22 @@ pub fn audit_log(report: &DeleteReport) -> PathBuf {
     }
     let _ = fs::write(&path, lines.join("\n"));
     path
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_quarantined_file_after_data_folder_moved() {
+        let dir = std::env::temp_dir().join(format!("hauntless-quar-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("0000_a.txt"), "x").unwrap();
+
+        let old = r"C:\Users\me\AppData\Local\GhostBusters\Quarantine\scan\0000_a.txt";
+        assert_eq!(quarantined_file(&dir, old), dir.join("0000_a.txt"));
+        let missing = r"C:\Users\me\AppData\Local\GhostBusters\Quarantine\scan\0001_b.txt";
+        assert_eq!(quarantined_file(&dir, missing), PathBuf::from(missing));
+        fs::remove_dir_all(dir).unwrap();
+    }
 }

@@ -521,7 +521,7 @@ pub fn seed_demo() -> Result<Vec<String>, String> {
         }
     }
 
-    let demo_dir = home.join("GhostBuster_Demo");
+    let demo_dir = home.join("Hauntless_Demo");
     let demos = [
         ("legacy_model_v3.gguf", 320u64 * 1024 * 1024),
         ("dataset_backup.zip", 180u64 * 1024 * 1024),
