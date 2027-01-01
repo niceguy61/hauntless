@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="500" viewBox="0 0 1600 500" font-family="'Pretendard','Malgun Gothic','Segoe UI',system-ui,sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0c14"/>
+      <stop offset="1" stop-color="#151b2e"/>
+    </linearGradient>
+    <radialGradient id="bglow" cx="0.8" cy="0.38" r="0.55">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0" stop-color="#0f1b3d"/><stop offset="1.0" stop-color="#0a1024"/></linearGradient><linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0" stop-color="#ffffff"/><stop offset="1.0" stop-color="#dbeafe"/></linearGradient><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0" stop-color="#67e8f9"/><stop offset="1.0" stop-color="#22a7f0"/></linearGradient>
+  </defs>
+
+  <rect width="1600" height="500" fill="url(#bg)"/>
+  <rect width="1600" height="500" fill="url(#bglow)"/>
+  <rect x="0.5" y="0.5" width="1599" height="499" fill="none" stroke="#232a40" stroke-width="1"/>
+
+  <!-- app icon (docs/logo.svg) -->
+  <g transform="translate(1150, 80) scale(0.332)"><rect width="1024" height="1024" rx="232" fill="url(#t)"/><rect x="5" y="5" width="1014" height="1014" rx="227" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="10"/><path fill="url(#h)" d="M212 250a46 46 0 0 1 46-46h92a46 46 0 0 1 46 46v128h232V250a46 46 0 0 1 46-46h92a46 46 0 0 1 46 46v524a46 46 0 0 1-46 46H628V656a116 116 0 0 0-232 0v164H258a46 46 0 0 1-46-46Z"/><path fill="url(#g)" d="M420 656.0A92.0 92.0 0 0 1 604 656.0V820C596.64 785.224 550.0266666666666 785.224 542.6666666666666 820C535.3066666666666 785.224 488.69333333333327 785.224 481.3333333333333 820C473.9733333333333 785.224 427.35999999999996 785.224 420.0 820Z"/><ellipse cx="480" cy="662" rx="19" ry="25" fill="#0a1024"/><ellipse cx="544" cy="662" rx="19" ry="25" fill="#0a1024"/></g>
+
+  <!-- wordmark -->
+  <text x="88" y="176" font-size="104" font-weight="800" letter-spacing="-3" fill="#eef7ff">Haunt<tspan fill="#38bdf8">less</tspan></text>
+  <text x="92" y="234" font-size="31" fill="#9aa4c0">Ghost-file cleanup + dev environment tidy-up</text>
+  <text x="92" y="272" font-size="21" fill="#6b7489">Leftover files · dev caches &amp; Docker · vulnerabilities · exposed secrets</text>
+
+  <!-- feature chips -->
+  <g font-size="21" font-weight="600">
+    <rect x="92" y="308" width="176" height="46" rx="23" fill="#121826" stroke="#2b3a5c"/>
+    <text x="180" y="337" text-anchor="middle" fill="#cfe6ff">Ghost scan</text>
+    <rect x="282" y="308" width="150" height="46" rx="23" fill="#121826" stroke="#2b3a5c"/>
+    <text x="357" y="337" text-anchor="middle" fill="#cfe6ff">CVE scan</text>
+    <rect x="446" y="308" width="252" height="46" rx="23" fill="#121826" stroke="#2b3a5c"/>
+    <text x="572" y="337" text-anchor="middle" fill="#cfe6ff">Dev cache · Docker</text>
+    <rect x="712" y="308" width="150" height="46" rx="23" fill="#121826" stroke="#2b3a5c"/>
+    <text x="787" y="337" text-anchor="middle" fill="#cfe6ff">AI explain</text>
+  </g>
+
+  <!-- badges -->
+  <g font-size="19" font-weight="600" fill="#8fa0c0">
+    <circle cx="102" cy="420" r="7" fill="#76b900"/>
+    <text x="120" y="427">NVIDIA NIM</text>
+    <circle cx="268" cy="420" r="7" fill="#4d6bfe"/>
+    <text x="286" y="427">DeepSeek V4.1 Flash</text>
+    <circle cx="520" cy="420" r="7" fill="#e6ebf5"/>
+    <text x="538" y="427">github.com/niceguy61/hauntless</text>
+  </g>
+
+  <text x="1512" y="470" text-anchor="end" font-size="19" fill="#4a5578">Kiro Hackathon</text>
+</svg>
