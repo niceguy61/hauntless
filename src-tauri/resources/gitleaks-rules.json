@@ -1,0 +1,2042 @@
+{
+ "source": "https://github.com/gitleaks/gitleaks/blob/v8.30.1/config/gitleaks.toml (MIT)",
+ "license": "MIT License\n\nCopyright (c) 2019 Zachary Rice\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+ "allow_paths": [
+  "gitleaks\\.toml",
+  "(?i)\\.(?:bmp|gif|jpe?g|png|svg|tiff?)$",
+  "(?i)\\.(?:eot|[ot]tf|woff2?)$",
+  "(?i)\\.(?:docx?|xlsx?|pdf|bin|socket|vsidx|v2|suo|wsuo|.dll|pdb|exe|gltf)$",
+  "go\\.(?:mod|sum|work(?:\\.sum)?)$",
+  "(?:^|/)vendor/modules\\.txt$",
+  "(?:^|/)vendor/(?:github\\.com|golang\\.org/x|google\\.golang\\.org|gopkg\\.in|istio\\.io|k8s\\.io|sigs\\.k8s\\.io)(?:/.*)?$",
+  "(?:^|/)gradlew(?:\\.bat)?$",
+  "(?:^|/)gradle\\.lockfile$",
+  "(?:^|/)mvnw(?:\\.cmd)?$",
+  "(?:^|/)\\.mvn/wrapper/MavenWrapperDownloader\\.java$",
+  "(?:^|/)node_modules(?:/.*)?$",
+  "(?:^|/)(?:deno\\.lock|npm-shrinkwrap\\.json|package-lock\\.json|pnpm-lock\\.yaml|yarn\\.lock)$",
+  "(?:^|/)bower_components(?:/.*)?$",
+  "(?:^|/)(?:angular|bootstrap|jquery(?:-?ui)?|plotly|swagger-?ui)[a-zA-Z0-9.-]*(?:\\.min)?\\.js(?:\\.map)?$",
+  "(?:^|/)javascript\\.json$",
+  "(?:^|/)(?:Pipfile|poetry)\\.lock$",
+  "(?i)(?:^|/)(?:v?env|virtualenv)/lib(?:64)?(?:/.*)?$",
+  "(?i)(?:^|/)(?:lib(?:64)?/python[23](?:\\.\\d{1,2})+|python/[23](?:\\.\\d{1,2})+/lib(?:64)?)(?:/.*)?$",
+  "(?i)(?:^|/)[a-z0-9_.]+-[0-9.]+\\.dist-info(?:/.+)?$",
+  "(?:^|/)vendor/(?:bundle|ruby)(?:/.*?)?$",
+  "\\.gem$",
+  "verification-metadata\\.xml",
+  "Database.refactorlog",
+  "(?:^|/)\\.git$"
+ ],
+ "allow": [
+  "(?i)^true|false|null$",
+  "^(?i:a+|b+|c+|d+|e+|f+|g+|h+|i+|j+|k+|l+|m+|n+|o+|p+|q+|r+|s+|t+|u+|v+|w+|x+|y+|z+|\\*+|\\.+)$",
+  "^\\$(?:\\d+|\\{\\d+})$",
+  "^\\$(?:[A-Z_]+|[a-z_]+)$",
+  "^\\$\\{(?:[A-Z_]+|[a-z_]+)}$",
+  "^\\{\\{[ \\t]*[\\w ().|]+[ \\t]*}}$",
+  "^\\$\\{\\{[ \\t]*(?:(?:env|github|secrets|vars)(?:\\.[A-Za-z]\\w+)+[\\w \"'&./=|]*)[ \\t]*}}$",
+  "^%(?:[A-Z_]+|[a-z_]+)%$",
+  "^%[+\\-# 0]?[bcdeEfFgGoOpqstTUvxX]$",
+  "^\\{\\d{0,2}}$",
+  "^@(?:[A-Z_]+|[a-z_]+)@$",
+  "^/Users/(?i)[a-z0-9]+/[\\w .-/]+$",
+  "^/(?:bin|etc|home|opt|tmp|usr|var)/[\\w ./-]+$"
+ ],
+ "stopwords": [
+  "014df517-39d1-4453-b7b3-9930c563627c",
+  "abcdefghijklmnopqrstuvwxyz"
+ ],
+ "rules": [
+  {
+   "label": "1Password Secret Key",
+   "regex": "\\bA3-[A-Z0-9]{6}-(?:(?:[A-Z0-9]{11})|(?:[A-Z0-9]{6}-[A-Z0-9]{5}))-[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}\\b",
+   "keywords": [
+    "a3-"
+   ],
+   "context": false,
+   "entropy": 3.8
+  },
+  {
+   "label": "1Password Service Account Token",
+   "regex": "ops_eyJ[a-zA-Z0-9+/]{250,}={0,3}",
+   "keywords": [
+    "ops_"
+   ],
+   "context": false,
+   "entropy": 4
+  },
+  {
+   "label": "Adafruit API Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:adafruit)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9_-]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "adafruit"
+   ],
+   "context": true
+  },
+  {
+   "label": "Adobe Client ID",
+   "regex": "(?i)[\\w.-]{0,50}?(?:adobe)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-f0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "adobe"
+   ],
+   "context": true,
+   "entropy": 2
+  },
+  {
+   "label": "Adobe Client Secret",
+   "regex": "\\b(p8e-(?i)[a-z0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "p8e-"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Age Secret Key",
+   "regex": "AGE-SECRET-KEY-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{58}",
+   "keywords": [
+    "age-secret-key-1"
+   ],
+   "context": false
+  },
+  {
+   "label": "Airtable API Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:airtable)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{17})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "airtable"
+   ],
+   "context": true
+  },
+  {
+   "label": "Airtable Personnal Access Token",
+   "regex": "\\b(pat[[:alnum:]]{14}\\.[a-f0-9]{64})\\b",
+   "keywords": [
+    "airtable"
+   ],
+   "context": false
+  },
+  {
+   "label": "Algolia API Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:algolia)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "algolia"
+   ],
+   "context": true
+  },
+  {
+   "label": "Alibaba Access Key ID",
+   "regex": "\\b(LTAI(?i)[a-z0-9]{20})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "ltai"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Alibaba Secret Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:alibaba)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{30})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "alibaba"
+   ],
+   "context": true,
+   "entropy": 2
+  },
+  {
+   "label": "Anthropic Admin API Key",
+   "regex": "\\b(sk-ant-admin01-[a-zA-Z0-9_\\-]{93}AA)(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sk-ant-admin01"
+   ],
+   "context": false
+  },
+  {
+   "label": "Anthropic API Key",
+   "regex": "\\b(sk-ant-api03-[a-zA-Z0-9_\\-]{93}AA)(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sk-ant-api03"
+   ],
+   "context": false
+  },
+  {
+   "label": "Artifactory API Key",
+   "regex": "\\bAKCp[A-Za-z0-9]{69}\\b",
+   "keywords": [
+    "akcp"
+   ],
+   "context": false,
+   "entropy": 4.5
+  },
+  {
+   "label": "Artifactory Reference Token",
+   "regex": "\\bcmVmd[A-Za-z0-9]{59}\\b",
+   "keywords": [
+    "cmvmd"
+   ],
+   "context": false,
+   "entropy": 4.5
+  },
+  {
+   "label": "Asana Client ID",
+   "regex": "(?i)[\\w.-]{0,50}?(?:asana)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([0-9]{16})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "asana"
+   ],
+   "context": true
+  },
+  {
+   "label": "Asana Client Secret",
+   "regex": "(?i)[\\w.-]{0,50}?(?:asana)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "asana"
+   ],
+   "context": true
+  },
+  {
+   "label": "Atlassian API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:(?-i:ATLASSIAN|[Aa]tlassian)|(?-i:CONFLUENCE|[Cc]onfluence)|(?-i:JIRA|[Jj]ira))(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{20}[a-f0-9]{4})(?:[\\x60'\"\\s;]|\\\\[nr]|$)|\\b(ATATT3[A-Za-z0-9_\\-=]{186})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "atlassian",
+    "confluence",
+    "jira",
+    "atatt3"
+   ],
+   "context": true,
+   "entropy": 3.5
+  },
+  {
+   "label": "Authress Service Client Access Key",
+   "regex": "\\b((?:sc|ext|scauth|authress)_(?i)[a-z0-9]{5,30}\\.[a-z0-9]{4,6}\\.(?-i:acc)[_-][a-z0-9-]{10,32}\\.[a-z0-9+/_=-]{30,120})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sc_",
+    "ext_",
+    "scauth_",
+    "authress_"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "AWS Access Token",
+   "regex": "\\b((?:A3T[A-Z0-9]|AKIA|ASIA|ABIA|ACCA)[A-Z2-7]{16})\\b",
+   "keywords": [
+    "a3t",
+    "akia",
+    "asia",
+    "abia",
+    "acca"
+   ],
+   "context": false,
+   "entropy": 3,
+   "allow": [
+    ".+EXAMPLE$"
+   ]
+  },
+  {
+   "label": "AWS Amazon Bedrock API Key Long Lived",
+   "regex": "\\b(ABSK[A-Za-z0-9+/]{109,269}={0,2})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "absk"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "AWS Amazon Bedrock API Key Short Lived",
+   "regex": "bedrock-api-key-YmVkcm9jay5hbWF6b25hd3MuY29t",
+   "keywords": [
+    "bedrock-api-key-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Azure Ad Client Secret",
+   "regex": "(?:^|[\\\\'\"\\x60\\s>=:(,)])([a-zA-Z0-9_~.]{3}\\dQ~[a-zA-Z0-9_~.-]{31,34})(?:$|[\\\\'\"\\x60\\s<),])",
+   "keywords": [
+    "q~"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Beamer API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:beamer)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(b_[a-z0-9=_\\-]{44})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "beamer"
+   ],
+   "context": true
+  },
+  {
+   "label": "Bitbucket Client ID",
+   "regex": "(?i)[\\w.-]{0,50}?(?:bitbucket)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "bitbucket"
+   ],
+   "context": true
+  },
+  {
+   "label": "Bitbucket Client Secret",
+   "regex": "(?i)[\\w.-]{0,50}?(?:bitbucket)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9=_\\-]{64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "bitbucket"
+   ],
+   "context": true
+  },
+  {
+   "label": "Bittrex Access Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:bittrex)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "bittrex"
+   ],
+   "context": true
+  },
+  {
+   "label": "Bittrex Secret Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:bittrex)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "bittrex"
+   ],
+   "context": true
+  },
+  {
+   "label": "Cisco Meraki API Key",
+   "regex": "[\\w.-]{0,50}?(?i:[\\w.-]{0,50}?(?:(?-i:[Mm]eraki|MERAKI))(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3})(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([0-9a-f]{40})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "meraki"
+   ],
+   "context": true,
+   "entropy": 3
+  },
+  {
+   "label": "Clickhouse Cloud API Secret Key",
+   "regex": "\\b(4b1d[A-Za-z0-9]{38})\\b",
+   "keywords": [
+    "4b1d"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Clojars API Token",
+   "regex": "(?i)CLOJARS_[a-z0-9]{60}",
+   "keywords": [
+    "clojars_"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Cloudflare API Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:cloudflare)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9_-]{40})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "cloudflare"
+   ],
+   "context": true,
+   "entropy": 2
+  },
+  {
+   "label": "Cloudflare Global API Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:cloudflare)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-f0-9]{37})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "cloudflare"
+   ],
+   "context": true,
+   "entropy": 2
+  },
+  {
+   "label": "Cloudflare Origin Ca Key",
+   "regex": "\\b(v1\\.0-[a-f0-9]{24}-[a-f0-9]{146})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "cloudflare",
+    "v1.0-"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Codecov Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:codecov)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "codecov"
+   ],
+   "context": true
+  },
+  {
+   "label": "Cohere API Token",
+   "regex": "[\\w.-]{0,50}?(?i:[\\w.-]{0,50}?(?:cohere|CO_API_KEY)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3})(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-zA-Z0-9]{40})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "cohere",
+    "co_api_key"
+   ],
+   "context": true,
+   "entropy": 4
+  },
+  {
+   "label": "Coinbase Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:coinbase)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9_-]{64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "coinbase"
+   ],
+   "context": true
+  },
+  {
+   "label": "Confluent Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:confluent)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{16})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "confluent"
+   ],
+   "context": true
+  },
+  {
+   "label": "Confluent Secret Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:confluent)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "confluent"
+   ],
+   "context": true
+  },
+  {
+   "label": "Contentful Delivery API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:contentful)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9=_\\-]{43})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "contentful"
+   ],
+   "context": true
+  },
+  {
+   "label": "Curl Auth Header",
+   "regex": "\\bcurl\\b(?:.*?|.*?(?:[\\r\\n]{1,2}.*?){1,5})[ \\t\\n\\r](?:-H|--header)(?:=|[ \\t]{0,5})(?:\"(?i)(?:Authorization:[ \\t]{0,5}(?:Basic[ \\t]([a-z0-9+/]{8,}={0,3})|(?:Bearer|(?:Api-)?Token)[ \\t]([\\w=~@.+/-]{8,})|([\\w=~@.+/-]{8,}))|(?:(?:X-(?:[a-z]+-)?)?(?:Api-?)?(?:Key|Token)):[ \\t]{0,5}([\\w=~@.+/-]{8,}))\"|'(?i)(?:Authorization:[ \\t]{0,5}(?:Basic[ \\t]([a-z0-9+/]{8,}={0,3})|(?:Bearer|(?:Api-)?Token)[ \\t]([\\w=~@.+/-]{8,})|([\\w=~@.+/-]{8,}))|(?:(?:X-(?:[a-z]+-)?)?(?:Api-?)?(?:Key|Token)):[ \\t]{0,5}([\\w=~@.+/-]{8,}))')(?:\\B|\\s|\\z)",
+   "keywords": [
+    "curl"
+   ],
+   "context": true,
+   "entropy": 2.75
+  },
+  {
+   "label": "Curl Auth User",
+   "regex": "\\bcurl\\b(?:.*|.*(?:[\\r\\n]{1,2}.*){1,5})[ \\t\\n\\r](?:-u|--user)(?:=|[ \\t]{0,5})(\"(:[^\"]{3,}|[^:\"]{3,}:|[^:\"]{3,}:[^\"]{3,})\"|'([^:']{3,}:[^']{3,})'|((?:\"[^\"]{3,}\"|'[^']{3,}'|[\\w$@.-]+):(?:\"[^\"]{3,}\"|'[^']{3,}'|[\\w$\\{}@.-]+)))(?:\\s|\\z)",
+   "keywords": [
+    "curl"
+   ],
+   "context": true,
+   "entropy": 2,
+   "allow": [
+    "[^:]+:(?:change(?:it|me)|pass(?:word)?|pwd|test|token|\\*+|x+)",
+    "['\"]?<[^>]+>['\"]?:['\"]?<[^>]+>|<[^:]+:[^>]+>['\"]?",
+    "[^:]+:\\[[^]]+]",
+    "['\"]?[^:]+['\"]?:['\"]?\\$(?:\\d|\\w+|\\{(?:\\d|\\w+)})['\"]?",
+    "\\$\\([^)]+\\):\\$\\([^)]+\\)",
+    "['\"]?\\$?\\{\\{[^}]+}}['\"]?:['\"]?\\$?\\{\\{[^}]+}}['\"]?"
+   ]
+  },
+  {
+   "label": "Databricks API Token",
+   "regex": "\\b(dapi[a-f0-9]{32}(?:-\\d)?)(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "dapi"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Datadog Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:datadog)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{40})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "datadog"
+   ],
+   "context": true
+  },
+  {
+   "label": "Defined Networking API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:dnkey)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(dnkey-[a-z0-9=_\\-]{26}-[a-z0-9=_\\-]{52})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "dnkey"
+   ],
+   "context": true
+  },
+  {
+   "label": "DigitalOcean Access Token",
+   "regex": "\\b(doo_v1_[a-f0-9]{64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "doo_v1_"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "DigitalOcean PAT",
+   "regex": "\\b(dop_v1_[a-f0-9]{64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "dop_v1_"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "DigitalOcean Refresh Token",
+   "regex": "(?i)\\b(dor_v1_[a-f0-9]{64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "dor_v1_"
+   ],
+   "context": false
+  },
+  {
+   "label": "Discord API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:discord)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-f0-9]{64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "discord"
+   ],
+   "context": true
+  },
+  {
+   "label": "Discord Client ID",
+   "regex": "(?i)[\\w.-]{0,50}?(?:discord)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([0-9]{18})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "discord"
+   ],
+   "context": true,
+   "entropy": 2
+  },
+  {
+   "label": "Discord Client Secret",
+   "regex": "(?i)[\\w.-]{0,50}?(?:discord)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9=_\\-]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "discord"
+   ],
+   "context": true,
+   "entropy": 2
+  },
+  {
+   "label": "Doppler API Token",
+   "regex": "dp\\.pt\\.(?i)[a-z0-9]{43}",
+   "keywords": [
+    "dp.pt."
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Droneci Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:droneci)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "droneci"
+   ],
+   "context": true
+  },
+  {
+   "label": "Dropbox API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:dropbox)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{15})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "dropbox"
+   ],
+   "context": true
+  },
+  {
+   "label": "Dropbox Long Lived API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:dropbox)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{11}(AAAAAAAAAA)[a-z0-9\\-_=]{43})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "dropbox"
+   ],
+   "context": true
+  },
+  {
+   "label": "Dropbox Short Lived API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:dropbox)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(sl\\.[a-z0-9\\-=_]{135})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "dropbox"
+   ],
+   "context": true
+  },
+  {
+   "label": "Duffel API Token",
+   "regex": "duffel_(?:test|live)_(?i)[a-z0-9_\\-=]{43}",
+   "keywords": [
+    "duffel_"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Dynatrace API Token",
+   "regex": "dt0c01\\.(?i)[a-z0-9]{24}\\.[a-z0-9]{64}",
+   "keywords": [
+    "dt0c01."
+   ],
+   "context": false,
+   "entropy": 4
+  },
+  {
+   "label": "Easypost API Token",
+   "regex": "\\bEZAK(?i)[a-z0-9]{54}\\b",
+   "keywords": [
+    "ezak"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Easypost Test API Token",
+   "regex": "\\bEZTK(?i)[a-z0-9]{54}\\b",
+   "keywords": [
+    "eztk"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Etsy Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:(?-i:ETSY|[Ee]tsy))(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{24})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "etsy"
+   ],
+   "context": true,
+   "entropy": 3
+  },
+  {
+   "label": "Facebook Access Token",
+   "regex": "(?i)\\b(\\d{15,16}(\\||%)[0-9a-z\\-_]{27,40})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "facebook"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Facebook Page Access Token",
+   "regex": "\\b(EAA[MC](?i)[a-z0-9]{100,})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "eaam",
+    "eaac"
+   ],
+   "context": false,
+   "entropy": 4
+  },
+  {
+   "label": "Facebook Secret",
+   "regex": "(?i)[\\w.-]{0,50}?(?:facebook)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-f0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "facebook"
+   ],
+   "context": true,
+   "entropy": 3
+  },
+  {
+   "label": "Fastly API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:fastly)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9=_\\-]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "fastly"
+   ],
+   "context": true
+  },
+  {
+   "label": "Finicity API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:finicity)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-f0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "finicity"
+   ],
+   "context": true
+  },
+  {
+   "label": "Finicity Client Secret",
+   "regex": "(?i)[\\w.-]{0,50}?(?:finicity)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{20})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "finicity"
+   ],
+   "context": true
+  },
+  {
+   "label": "Finnhub Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:finnhub)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{20})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "finnhub"
+   ],
+   "context": true
+  },
+  {
+   "label": "Flickr Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:flickr)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "flickr"
+   ],
+   "context": true
+  },
+  {
+   "label": "Flutterwave Encryption Key",
+   "regex": "FLWSECK_TEST-(?i)[a-h0-9]{12}",
+   "keywords": [
+    "flwseck_test"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Flutterwave Secret Key",
+   "regex": "FLWSECK_TEST-(?i)[a-h0-9]{32}-X",
+   "keywords": [
+    "flwseck_test"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Flyio Access Token",
+   "regex": "\\b((?:fo1_[\\w-]{43}|fm1[ar]_[a-zA-Z0-9+\\/]{100,}={0,3}|fm2_[a-zA-Z0-9+\\/]{100,}={0,3}))(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "fo1_",
+    "fm1",
+    "fm2_"
+   ],
+   "context": false,
+   "entropy": 4
+  },
+  {
+   "label": "Frameio API Token",
+   "regex": "fio-u-(?i)[a-z0-9\\-_=]{64}",
+   "keywords": [
+    "fio-u-"
+   ],
+   "context": false
+  },
+  {
+   "label": "Freemius Secret Key",
+   "regex": "(?i)[\"']secret_key[\"']\\s*=>\\s*[\"'](sk_[\\S]{29})[\"']",
+   "keywords": [
+    "secret_key"
+   ],
+   "context": true,
+   "path": "(?i)\\.php$"
+  },
+  {
+   "label": "Freshbooks Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:freshbooks)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "freshbooks"
+   ],
+   "context": true
+  },
+  {
+   "label": "GCP API Key",
+   "regex": "\\b(AIza[\\w-]{35})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "aiza"
+   ],
+   "context": false,
+   "entropy": 4,
+   "allow": [
+    "AIzaSyabcdefghijklmnopqrstuvwxyz1234567",
+    "AIzaSyAnLA7NfeLquW1tJFpx_eQCxoX-oo6YyIs",
+    "AIzaSyCkEhVjf3pduRDt6d1yKOMitrUEke8agEM",
+    "AIzaSyDMAScliyLx7F0NPDEJi1QmyCgHIAODrlU",
+    "AIzaSyD3asb-2pEZVqMkmL6M9N6nHZRR_znhrh0",
+    "AIzayDNSXIbFmlXbIE6mCzDLQAqITYefhixbX4A",
+    "AIzaSyAdOS2zB6NCsk1pCdZ4-P6GBdi_UUPwX7c",
+    "AIzaSyASWm6HmTMdYWpgMnjRBjxcQ9CKctWmLd4",
+    "AIzaSyANUvH9H9BsUccjsu2pCmEkOPjjaXeDQgY",
+    "AIzaSyA5_iVawFQ8ABuTZNUdcwERLJv_a_p4wtM",
+    "AIzaSyA4UrcGxgwQFTfaI3no3t7Lt1sjmdnP5sQ",
+    "AIzaSyDSb51JiIcB6OJpwwMicseKRhhrOq1cS7g",
+    "AIzaSyBF2RrAIm4a0mO64EShQfqfd2AFnzAvvuU",
+    "AIzaSyBcE-OOIbhjyR83gm4r2MFCu4MJmprNXsw",
+    "AIzaSyB8qGxt4ec15vitgn44duC5ucxaOi4FmqE",
+    "AIzaSyA8vmApnrHNFE0bApF4hoZ11srVL_n0nvY"
+   ]
+  },
+  {
+   "label": "GitHub App Token",
+   "regex": "(?:ghu|ghs)_[0-9a-zA-Z]{36}",
+   "keywords": [
+    "ghu_",
+    "ghs_"
+   ],
+   "context": false,
+   "entropy": 3,
+   "allow": []
+  },
+  {
+   "label": "GitHub Fine Grained PAT",
+   "regex": "github_pat_\\w{82}",
+   "keywords": [
+    "github_pat_"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "GitHub OAuth",
+   "regex": "gho_[0-9a-zA-Z]{36}",
+   "keywords": [
+    "gho_"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "GitHub PAT",
+   "regex": "ghp_[0-9a-zA-Z]{36}",
+   "keywords": [
+    "ghp_"
+   ],
+   "context": false,
+   "entropy": 3,
+   "allow": []
+  },
+  {
+   "label": "GitHub Refresh Token",
+   "regex": "ghr_[0-9a-zA-Z]{36}",
+   "keywords": [
+    "ghr_"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "GitLab CI/CD Job Token",
+   "regex": "glcbt-[0-9a-zA-Z]{1,5}_[0-9a-zA-Z_-]{20}",
+   "keywords": [
+    "glcbt-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "GitLab Deploy Token",
+   "regex": "gldt-[0-9a-zA-Z_\\-]{20}",
+   "keywords": [
+    "gldt-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "GitLab Feature Flag Client Token",
+   "regex": "glffct-[0-9a-zA-Z_\\-]{20}",
+   "keywords": [
+    "glffct-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "GitLab Feed Token",
+   "regex": "glft-[0-9a-zA-Z_\\-]{20}",
+   "keywords": [
+    "glft-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "GitLab Incoming Mail Token",
+   "regex": "glimt-[0-9a-zA-Z_\\-]{25}",
+   "keywords": [
+    "glimt-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "GitLab Kubernetes Agent Token",
+   "regex": "glagent-[0-9a-zA-Z_\\-]{50}",
+   "keywords": [
+    "glagent-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "GitLab OAuth App Secret",
+   "regex": "gloas-[0-9a-zA-Z_\\-]{64}",
+   "keywords": [
+    "gloas-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "GitLab PAT",
+   "regex": "glpat-[\\w-]{20}",
+   "keywords": [
+    "glpat-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "GitLab PAT Routable",
+   "regex": "\\bglpat-[0-9a-zA-Z_-]{27,300}\\.[0-9a-z]{2}[0-9a-z]{7}\\b",
+   "keywords": [
+    "glpat-"
+   ],
+   "context": false,
+   "entropy": 4
+  },
+  {
+   "label": "GitLab Ptt",
+   "regex": "glptt-[0-9a-f]{40}",
+   "keywords": [
+    "glptt-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "GitLab Rrt",
+   "regex": "GR1348941[\\w-]{20}",
+   "keywords": [
+    "gr1348941"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "GitLab Runner Authentication Token",
+   "regex": "glrt-[0-9a-zA-Z_\\-]{20}",
+   "keywords": [
+    "glrt-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "GitLab Runner Authentication Token Routable",
+   "regex": "\\bglrt-t\\d_[0-9a-zA-Z_\\-]{27,300}\\.[0-9a-z]{2}[0-9a-z]{7}\\b",
+   "keywords": [
+    "glrt-"
+   ],
+   "context": false,
+   "entropy": 4
+  },
+  {
+   "label": "GitLab Scim Token",
+   "regex": "glsoat-[0-9a-zA-Z_\\-]{20}",
+   "keywords": [
+    "glsoat-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "GitLab Session Cookie",
+   "regex": "_gitlab_session=[0-9a-z]{32}",
+   "keywords": [
+    "_gitlab_session="
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Gitter Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:gitter)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9_-]{40})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "gitter"
+   ],
+   "context": true
+  },
+  {
+   "label": "Gocardless API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:gocardless)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(live_(?i)[a-z0-9\\-_=]{40})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "live_",
+    "gocardless"
+   ],
+   "context": true
+  },
+  {
+   "label": "Grafana API Key",
+   "regex": "(?i)\\b(eyJrIjoi[A-Za-z0-9]{70,400}={0,3})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "eyjrijoi"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Grafana Cloud API Token",
+   "regex": "(?i)\\b(glc_[A-Za-z0-9+/]{32,400}={0,3})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "glc_"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Grafana Service Account Token",
+   "regex": "(?i)\\b(glsa_[A-Za-z0-9]{32}_[A-Fa-f0-9]{8})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "glsa_"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Harness API Key",
+   "regex": "(?:pat|sat)\\.[a-zA-Z0-9_-]{22}\\.[a-zA-Z0-9]{24}\\.[a-zA-Z0-9]{20}",
+   "keywords": [
+    "pat.",
+    "sat."
+   ],
+   "context": false
+  },
+  {
+   "label": "Hashicorp Terraform API Token",
+   "regex": "(?i)[a-z0-9]{14}\\.(?-i:atlasv1)\\.[a-z0-9\\-_=]{60,70}",
+   "keywords": [
+    "atlasv1"
+   ],
+   "context": false,
+   "entropy": 3.5
+  },
+  {
+   "label": "Hashicorp Terraform Password",
+   "regex": "(?i)[\\w.-]{0,50}?(?:administrator_login_password|password)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(\"[a-z0-9=_\\-]{8,20}\")(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "administrator_login_password",
+    "password"
+   ],
+   "context": true,
+   "entropy": 2,
+   "path": "(?i)\\.(?:tf|hcl)$"
+  },
+  {
+   "label": "Heroku API Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:heroku)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "heroku"
+   ],
+   "context": true
+  },
+  {
+   "label": "Heroku API Key V2",
+   "regex": "\\b((HRKU-AA[0-9a-zA-Z_-]{58}))(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "hrku-aa"
+   ],
+   "context": false,
+   "entropy": 4
+  },
+  {
+   "label": "HubSpot API Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:hubspot)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "hubspot"
+   ],
+   "context": true
+  },
+  {
+   "label": "Hugging Face Access Token",
+   "regex": "\\b(hf_(?i:[a-z]{34}))(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "hf_"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Hugging Face Organization API Token",
+   "regex": "\\b(api_org_(?i:[a-z]{34}))(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "api_org_"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Infracost API Token",
+   "regex": "\\b(ico-[a-zA-Z0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "ico-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Intercom API Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:intercom)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9=_\\-]{60})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "intercom"
+   ],
+   "context": true
+  },
+  {
+   "label": "Intra42 Client Secret",
+   "regex": "\\b(s-s4t2(?:ud|af)-(?i)[abcdef0123456789]{64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "intra",
+    "s-s4t2ud-",
+    "s-s4t2af-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Jfrog API Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:jfrog|artifactory|bintray|xray)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{73})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "jfrog",
+    "artifactory",
+    "bintray",
+    "xray"
+   ],
+   "context": true
+  },
+  {
+   "label": "Jfrog Identity Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:jfrog|artifactory|bintray|xray)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "jfrog",
+    "artifactory",
+    "bintray",
+    "xray"
+   ],
+   "context": true
+  },
+  {
+   "label": "JWT",
+   "regex": "\\b(ey[a-zA-Z0-9]{17,}\\.ey[a-zA-Z0-9\\/\\\\_-]{17,}\\.(?:[a-zA-Z0-9\\/\\\\_-]{10,}={0,2})?)(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "ey"
+   ],
+   "context": true,
+   "entropy": 3
+  },
+  {
+   "label": "JWT Base64",
+   "regex": "\\bZXlK(?:(?P<alg>aGJHY2lPaU)|(?P<apu>aGNIVWlPaU)|(?P<apv>aGNIWWlPaU)|(?P<aud>aGRXUWlPaU)|(?P<b64>aU5qUWlP)|(?P<crit>amNtbDBJanBi)|(?P<cty>amRIa2lPaU)|(?P<epk>bGNHc2lPbn)|(?P<enc>bGJtTWlPaU)|(?P<jku>cWEzVWlPaU)|(?P<jwk>cWQyc2lPb)|(?P<iss>cGMzTWlPaU)|(?P<iv>cGRpSTZJ)|(?P<kid>cmFXUWlP)|(?P<key_ops>clpYbGZiM0J6SWpwY)|(?P<kty>cmRIa2lPaUp)|(?P<nonce>dWIyNWpaU0k2)|(?P<p2c>d01tTWlP)|(?P<p2s>d01uTWlPaU)|(?P<ppt>d2NIUWlPaU)|(?P<sub>emRXSWlPaU)|(?P<svt>emRuUWlP)|(?P<tag>MFlXY2lPaU)|(?P<typ>MGVYQWlPaUp)|(?P<url>MWNtd2l)|(?P<use>MWMyVWlPaUp)|(?P<ver>MlpYSWlPaU)|(?P<version>MlpYSnphVzl1SWpv)|(?P<x>NElqb2)|(?P<x5c>NE5XTWlP)|(?P<x5t>NE5YUWlPaU)|(?P<x5ts256>NE5YUWpVekkxTmlJNkl)|(?P<x5u>NE5YVWlPaU)|(?P<zip>NmFYQWlPaU))[a-zA-Z0-9\\/\\\\_+\\-\\r\\n]{40,}={0,2}",
+   "keywords": [
+    "zxlk"
+   ],
+   "context": true,
+   "entropy": 2
+  },
+  {
+   "label": "Kraken Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:kraken)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9\\/=_\\+\\-]{80,90})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "kraken"
+   ],
+   "context": true
+  },
+  {
+   "label": "Kubernetes Secret YAML",
+   "regex": "(?i)(?:\\bkind:[ \\t]*[\"']?\\bsecret\\b[\"']?(?s:.){0,200}?\\bdata:(?s:.){0,100}?\\s+([\\w.-]+:(?:[ \\t]*(?:\\||>[-+]?)\\s+)?[ \\t]*(?:[\"']?[a-z0-9+/]{10,}={0,3}[\"']?|\\{\\{[ \\t\\w\"|$:=,.-]+}}|\"\"|''))|\\bdata:(?s:.){0,100}?\\s+([\\w.-]+:(?:[ \\t]*(?:\\||>[-+]?)\\s+)?[ \\t]*(?:[\"']?[a-z0-9+/]{10,}={0,3}[\"']?|\\{\\{[ \\t\\w\"|$:=,.-]+}}|\"\"|''))(?s:.){0,200}?\\bkind:[ \\t]*[\"']?\\bsecret\\b[\"']?)",
+   "keywords": [
+    "secret"
+   ],
+   "context": true,
+   "path": "(?i)\\.ya?ml$",
+   "allow": [
+    "[\\w.-]+:(?:[ \\t]*(?:\\||>[-+]?)\\s+)?[ \\t]*(?:\\{\\{[ \\t\\w\"|$:=,.-]+}}|\"\"|'')"
+   ],
+   "allow_match": [
+    "(kind:(?s:.)+\\n---\\n(?s:.)+\\bdata:|data:(?s:.)+\\n---\\n(?s:.)+\\bkind:)"
+   ]
+  },
+  {
+   "label": "Kucoin Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:kucoin)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-f0-9]{24})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "kucoin"
+   ],
+   "context": true
+  },
+  {
+   "label": "Kucoin Secret Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:kucoin)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "kucoin"
+   ],
+   "context": true
+  },
+  {
+   "label": "LaunchDarkly Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:launchdarkly)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9=_\\-]{40})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "launchdarkly"
+   ],
+   "context": true
+  },
+  {
+   "label": "Linear API Key",
+   "regex": "lin_api_(?i)[a-z0-9]{40}",
+   "keywords": [
+    "lin_api_"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Linear Client Secret",
+   "regex": "(?i)[\\w.-]{0,50}?(?:linear)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-f0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "linear"
+   ],
+   "context": true,
+   "entropy": 2
+  },
+  {
+   "label": "LinkedIn Client ID",
+   "regex": "(?i)[\\w.-]{0,50}?(?:linked[_-]?in)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{14})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "linkedin",
+    "linked_in",
+    "linked-in"
+   ],
+   "context": true,
+   "entropy": 2
+  },
+  {
+   "label": "LinkedIn Client Secret",
+   "regex": "(?i)[\\w.-]{0,50}?(?:linked[_-]?in)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{16})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "linkedin",
+    "linked_in",
+    "linked-in"
+   ],
+   "context": true,
+   "entropy": 2
+  },
+  {
+   "label": "Lob API Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:lob)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}((live|test)_[a-f0-9]{35})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "test_",
+    "live_"
+   ],
+   "context": true
+  },
+  {
+   "label": "Lob Pub API Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:lob)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}((test|live)_pub_[a-f0-9]{31})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "test_pub",
+    "live_pub",
+    "_pub"
+   ],
+   "context": true
+  },
+  {
+   "label": "Looker Client ID",
+   "regex": "(?i)[\\w.-]{0,50}?(?:looker)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{20})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "looker"
+   ],
+   "context": true
+  },
+  {
+   "label": "Looker Client Secret",
+   "regex": "(?i)[\\w.-]{0,50}?(?:looker)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{24})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "looker"
+   ],
+   "context": true
+  },
+  {
+   "label": "Mailchimp API Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:MailchimpSDK.initialize|mailchimp)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-f0-9]{32}-us\\d\\d)(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "mailchimp"
+   ],
+   "context": true
+  },
+  {
+   "label": "Mailgun Private API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:mailgun)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(key-[a-f0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "mailgun"
+   ],
+   "context": true
+  },
+  {
+   "label": "Mailgun Pub Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:mailgun)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(pubkey-[a-f0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "mailgun"
+   ],
+   "context": true
+  },
+  {
+   "label": "Mailgun Signing Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:mailgun)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-h0-9]{32}-[a-h0-9]{8}-[a-h0-9]{8})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "mailgun"
+   ],
+   "context": true
+  },
+  {
+   "label": "Mapbox API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:mapbox)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(pk\\.[a-z0-9]{60}\\.[a-z0-9]{22})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "mapbox"
+   ],
+   "context": true
+  },
+  {
+   "label": "Mattermost Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:mattermost)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{26})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "mattermost"
+   ],
+   "context": true
+  },
+  {
+   "label": "Maxmind License Key",
+   "regex": "\\b([A-Za-z0-9]{6}_[A-Za-z0-9]{29}_mmk)(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "_mmk"
+   ],
+   "context": false,
+   "entropy": 4
+  },
+  {
+   "label": "Messagebird API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:message[_-]?bird)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{25})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "messagebird",
+    "message-bird",
+    "message_bird"
+   ],
+   "context": true
+  },
+  {
+   "label": "Messagebird Client ID",
+   "regex": "(?i)[\\w.-]{0,50}?(?:message[_-]?bird)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "messagebird",
+    "message-bird",
+    "message_bird"
+   ],
+   "context": true
+  },
+  {
+   "label": "Microsoft Teams Webhook",
+   "regex": "https://[a-z0-9]+\\.webhook\\.office\\.com/webhookb2/[a-z0-9]{8}-([a-z0-9]{4}-){3}[a-z0-9]{12}@[a-z0-9]{8}-([a-z0-9]{4}-){3}[a-z0-9]{12}/IncomingWebhook/[a-z0-9]{32}/[a-z0-9]{8}-([a-z0-9]{4}-){3}[a-z0-9]{12}",
+   "keywords": [
+    "webhook.office.com",
+    "webhookb2",
+    "incomingwebhook"
+   ],
+   "context": true
+  },
+  {
+   "label": "Netlify Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:netlify)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9=_\\-]{40,46})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "netlify"
+   ],
+   "context": true
+  },
+  {
+   "label": "New Relic Browser API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:new-relic|newrelic|new_relic)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(NRJS-[a-f0-9]{19})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "nrjs-"
+   ],
+   "context": true
+  },
+  {
+   "label": "New Relic Insert Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:new-relic|newrelic|new_relic)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(NRII-[a-z0-9-]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "nrii-"
+   ],
+   "context": true
+  },
+  {
+   "label": "New Relic User API ID",
+   "regex": "(?i)[\\w.-]{0,50}?(?:new-relic|newrelic|new_relic)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "new-relic",
+    "newrelic",
+    "new_relic"
+   ],
+   "context": true
+  },
+  {
+   "label": "New Relic User API Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:new-relic|newrelic|new_relic)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(NRAK-[a-z0-9]{27})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "nrak"
+   ],
+   "context": true
+  },
+  {
+   "label": "Notion API Token",
+   "regex": "\\b(ntn_[0-9]{11}[A-Za-z0-9]{32}[A-Za-z0-9]{3})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "ntn_"
+   ],
+   "context": false,
+   "entropy": 4
+  },
+  {
+   "label": "npm Access Token",
+   "regex": "(?i)\\b(npm_[a-z0-9]{36})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "npm_"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "NuGet Config Password",
+   "regex": "(?i)<add key=\\\"(?:(?:ClearText)?Password)\\\"\\s*value=\\\"(.{8,})\\\"\\s*/>",
+   "keywords": [
+    "<add key="
+   ],
+   "context": true,
+   "entropy": 1,
+   "path": "(?i)nuget\\.config$",
+   "allow": [
+    "33f!!lloppa",
+    "hal\\+9ooo_da!sY",
+    "^\\%\\S.*\\%$"
+   ]
+  },
+  {
+   "label": "Nytimes Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:nytimes|new-york-times,|newyorktimes)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9=_\\-]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "nytimes",
+    "new-york-times",
+    "newyorktimes"
+   ],
+   "context": true
+  },
+  {
+   "label": "Octopus Deploy API Key",
+   "regex": "\\b(API-[A-Z0-9]{26})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "api-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Okta Access Token",
+   "regex": "[\\w.-]{0,50}?(?i:[\\w.-]{0,50}?(?:(?-i:[Oo]kta|OKTA))(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3})(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(00[\\w=\\-]{40})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "okta"
+   ],
+   "context": true,
+   "entropy": 4
+  },
+  {
+   "label": "OpenAI API Key",
+   "regex": "\\b(sk-(?:proj|svcacct|admin)-(?:[A-Za-z0-9_-]{74}|[A-Za-z0-9_-]{58})T3BlbkFJ(?:[A-Za-z0-9_-]{74}|[A-Za-z0-9_-]{58})\\b|sk-[a-zA-Z0-9]{20}T3BlbkFJ[a-zA-Z0-9]{20})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "t3blbkfj"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Openshift User Token",
+   "regex": "\\b(sha256~[\\w-]{43})(?:[^\\w-]|\\z)",
+   "keywords": [
+    "sha256~"
+   ],
+   "context": false,
+   "entropy": 3.5
+  },
+  {
+   "label": "Perplexity API Key",
+   "regex": "\\b(pplx-[a-zA-Z0-9]{48})(?:[\\x60'\"\\s;]|\\\\[nr]|$|\\b)",
+   "keywords": [
+    "pplx-"
+   ],
+   "context": false,
+   "entropy": 4
+  },
+  {
+   "label": "Plaid API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:plaid)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(access-(?:sandbox|development|production)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "plaid"
+   ],
+   "context": true
+  },
+  {
+   "label": "Plaid Client ID",
+   "regex": "(?i)[\\w.-]{0,50}?(?:plaid)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{24})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "plaid"
+   ],
+   "context": true,
+   "entropy": 3.5
+  },
+  {
+   "label": "Plaid Secret Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:plaid)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{30})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "plaid"
+   ],
+   "context": true,
+   "entropy": 3.5
+  },
+  {
+   "label": "PlanetScale API Token",
+   "regex": "\\b(pscale_tkn_(?i)[\\w=\\.-]{32,64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "pscale_tkn_"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "PlanetScale OAuth Token",
+   "regex": "\\b(pscale_oauth_[\\w=\\.-]{32,64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "pscale_oauth_"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "PlanetScale Password",
+   "regex": "(?i)\\b(pscale_pw_(?i)[\\w=\\.-]{32,64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "pscale_pw_"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Postman API Token",
+   "regex": "\\b(PMAK-(?i)[a-f0-9]{24}\\-[a-f0-9]{34})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "pmak-"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Prefect API Token",
+   "regex": "\\b(pnu_[a-zA-Z0-9]{36})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "pnu_"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Private Key",
+   "regex": "(?i)-----BEGIN[ A-Z0-9_-]{0,100}PRIVATE KEY(?: BLOCK)?-----[\\s\\S-]{64,}?KEY(?: BLOCK)?-----",
+   "keywords": [
+    "-----begin"
+   ],
+   "context": false
+  },
+  {
+   "label": "Privateai API Token",
+   "regex": "[\\w.-]{0,50}?(?i:[\\w.-]{0,50}?(?:private[_-]?ai)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3})(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{32})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "privateai",
+    "private_ai",
+    "private-ai"
+   ],
+   "context": true,
+   "entropy": 3
+  },
+  {
+   "label": "Pulumi API Token",
+   "regex": "\\b(pul-[a-f0-9]{40})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "pul-"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "PyPI Upload Token",
+   "regex": "pypi-AgEIcHlwaS5vcmc[\\w-]{50,1000}",
+   "keywords": [
+    "pypi-ageichlwas5vcmc"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Rapidapi Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:rapidapi)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9_-]{50})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "rapidapi"
+   ],
+   "context": true
+  },
+  {
+   "label": "ReadMe API Token",
+   "regex": "\\b(rdme_[a-z0-9]{70})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "rdme_"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "RubyGems API Token",
+   "regex": "\\b(rubygems_[a-f0-9]{48})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "rubygems_"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Scalingo API Token",
+   "regex": "\\b(tk-us-[\\w-]{48})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "tk-us-"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Sendbird Access ID",
+   "regex": "(?i)[\\w.-]{0,50}?(?:sendbird)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sendbird"
+   ],
+   "context": true
+  },
+  {
+   "label": "Sendbird Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:sendbird)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-f0-9]{40})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sendbird"
+   ],
+   "context": true
+  },
+  {
+   "label": "SendGrid API Token",
+   "regex": "\\b(SG\\.(?i)[a-z0-9=_\\-\\.]{66})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sg."
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Sendinblue API Token",
+   "regex": "\\b(xkeysib-[a-f0-9]{64}\\-(?i)[a-z0-9]{16})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "xkeysib-"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Sentry Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:sentry)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-f0-9]{64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sentry"
+   ],
+   "context": true,
+   "entropy": 3
+  },
+  {
+   "label": "Sentry Org Token",
+   "regex": "\\bsntrys_eyJpYXQiO[a-zA-Z0-9+/]{10,200}(?:LCJyZWdpb25fdXJs|InJlZ2lvbl91cmwi|cmVnaW9uX3VybCI6)[a-zA-Z0-9+/]{10,200}={0,2}_[a-zA-Z0-9+/]{43}(?:[^a-zA-Z0-9+/]|\\z)",
+   "keywords": [
+    "sntrys_eyjpyxqio"
+   ],
+   "context": false,
+   "entropy": 4.5
+  },
+  {
+   "label": "Sentry User Token",
+   "regex": "\\b(sntryu_[a-f0-9]{64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sntryu_"
+   ],
+   "context": false,
+   "entropy": 3.5
+  },
+  {
+   "label": "Settlemint Application Access Token",
+   "regex": "\\b(sm_aat_[a-zA-Z0-9]{16})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sm_aat"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Settlemint Personal Access Token",
+   "regex": "\\b(sm_pat_[a-zA-Z0-9]{16})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sm_pat"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Settlemint Service Access Token",
+   "regex": "\\b(sm_sat_[a-zA-Z0-9]{16})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sm_sat"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Shippo API Token",
+   "regex": "\\b(shippo_(?:live|test)_[a-fA-F0-9]{40})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "shippo_"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Shopify Access Token",
+   "regex": "shpat_[a-fA-F0-9]{32}",
+   "keywords": [
+    "shpat_"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Shopify Custom Access Token",
+   "regex": "shpca_[a-fA-F0-9]{32}",
+   "keywords": [
+    "shpca_"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Shopify Private App Access Token",
+   "regex": "shppa_[a-fA-F0-9]{32}",
+   "keywords": [
+    "shppa_"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Shopify Shared Secret",
+   "regex": "shpss_[a-fA-F0-9]{32}",
+   "keywords": [
+    "shpss_"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Sidekiq Secret",
+   "regex": "(?i)[\\w.-]{0,50}?(?:BUNDLE_ENTERPRISE__CONTRIBSYS__COM|BUNDLE_GEMS__CONTRIBSYS__COM)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-f0-9]{8}:[a-f0-9]{8})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "bundle_enterprise__contribsys__com",
+    "bundle_gems__contribsys__com"
+   ],
+   "context": true
+  },
+  {
+   "label": "Sidekiq Sensitive URL",
+   "regex": "(?i)\\bhttps?://([a-f0-9]{8}:[a-f0-9]{8})@(?:gems.contribsys.com|enterprise.contribsys.com)(?:[\\/|\\#|\\?|:]|$)",
+   "keywords": [
+    "gems.contribsys.com",
+    "enterprise.contribsys.com"
+   ],
+   "context": true
+  },
+  {
+   "label": "Slack App Token",
+   "regex": "(?i)xapp-\\d-[A-Z0-9]+-\\d+-[a-z0-9]+",
+   "keywords": [
+    "xapp"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Slack Bot Token",
+   "regex": "xoxb-[0-9]{10,13}-[0-9]{10,13}[a-zA-Z0-9-]*",
+   "keywords": [
+    "xoxb"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Slack Config Access Token",
+   "regex": "(?i)xoxe.xox[bp]-\\d-[A-Z0-9]{163,166}",
+   "keywords": [
+    "xoxe.xoxb-",
+    "xoxe.xoxp-"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Slack Config Refresh Token",
+   "regex": "(?i)xoxe-\\d-[A-Z0-9]{146}",
+   "keywords": [
+    "xoxe-"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Slack Legacy Bot Token",
+   "regex": "xoxb-[0-9]{8,14}-[a-zA-Z0-9]{18,26}",
+   "keywords": [
+    "xoxb"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Slack Legacy Token",
+   "regex": "xox[os]-\\d+-\\d+-\\d+-[a-fA-F\\d]+",
+   "keywords": [
+    "xoxo",
+    "xoxs"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Slack Legacy Workspace Token",
+   "regex": "xox[ar]-(?:\\d-)?[0-9a-zA-Z]{8,48}",
+   "keywords": [
+    "xoxa",
+    "xoxr"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Slack User Token",
+   "regex": "xox[pe](?:-[0-9]{10,13}){3}-[a-zA-Z0-9-]{28,34}",
+   "keywords": [
+    "xoxp-",
+    "xoxe-"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Slack Webhook URL",
+   "regex": "(?:https?://)?hooks.slack.com/(?:services|workflows|triggers)/[A-Za-z0-9+/]{43,56}",
+   "keywords": [
+    "hooks.slack.com"
+   ],
+   "context": false
+  },
+  {
+   "label": "Snyk API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:snyk[_.-]?(?:(?:api|oauth)[_.-]?)?(?:key|token))(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "snyk"
+   ],
+   "context": true
+  },
+  {
+   "label": "Sonar API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:sonar[_.-]?(login|token))(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}((?:squ_|sqp_|sqa_)?[a-z0-9=_\\-]{40})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sonar"
+   ],
+   "context": true,
+   "group": 2
+  },
+  {
+   "label": "Sourcegraph Access Token",
+   "regex": "(?i)\\b(\\b(sgp_(?:[a-fA-F0-9]{16}|local)_[a-fA-F0-9]{40}|sgp_[a-fA-F0-9]{40}|[a-fA-F0-9]{40})\\b)(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sgp_",
+    "sourcegraph"
+   ],
+   "context": true,
+   "entropy": 3
+  },
+  {
+   "label": "Square Access Token",
+   "regex": "\\b((?:EAAA|sq0atp-)[\\w-]{22,60})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sq0atp-",
+    "eaaa"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Squarespace Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:squarespace)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "squarespace"
+   ],
+   "context": true
+  },
+  {
+   "label": "Stripe Access Token",
+   "regex": "\\b((?:sk|rk)_(?:test|live|prod)_[a-zA-Z0-9]{10,99})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sk_test",
+    "sk_live",
+    "sk_prod",
+    "rk_test",
+    "rk_live",
+    "rk_prod"
+   ],
+   "context": false,
+   "entropy": 2
+  },
+  {
+   "label": "Sumo Logic Access ID",
+   "regex": "[\\w.-]{0,50}?(?i:[\\w.-]{0,50}?(?:(?-i:[Ss]umo|SUMO))(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3})(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(su[a-zA-Z0-9]{12})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sumo"
+   ],
+   "context": true,
+   "entropy": 3
+  },
+  {
+   "label": "Sumo Logic Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:(?-i:[Ss]umo|SUMO))(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{64})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "sumo"
+   ],
+   "context": true,
+   "entropy": 3
+  },
+  {
+   "label": "Telegram Bot API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:telegr)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([0-9]{5,16}:(?-i:A)[a-z0-9_\\-]{34})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "telegr"
+   ],
+   "context": true
+  },
+  {
+   "label": "Travisci Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:travis)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{22})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "travis"
+   ],
+   "context": true
+  },
+  {
+   "label": "Twilio API Key",
+   "regex": "SK[0-9a-fA-F]{32}",
+   "keywords": [
+    "sk"
+   ],
+   "context": false,
+   "entropy": 3
+  },
+  {
+   "label": "Twitch API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:twitch)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{30})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "twitch"
+   ],
+   "context": true
+  },
+  {
+   "label": "Twitter Access Secret",
+   "regex": "(?i)[\\w.-]{0,50}?(?:twitter)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{45})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "twitter"
+   ],
+   "context": true
+  },
+  {
+   "label": "Twitter Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:twitter)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([0-9]{15,25}-[a-zA-Z0-9]{20,40})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "twitter"
+   ],
+   "context": true
+  },
+  {
+   "label": "Twitter API Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:twitter)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{25})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "twitter"
+   ],
+   "context": true
+  },
+  {
+   "label": "Twitter API Secret",
+   "regex": "(?i)[\\w.-]{0,50}?(?:twitter)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{50})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "twitter"
+   ],
+   "context": true
+  },
+  {
+   "label": "Twitter Bearer Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:twitter)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(A{22}[a-zA-Z0-9%]{80,100})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "twitter"
+   ],
+   "context": true
+  },
+  {
+   "label": "Typeform API Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:typeform)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(tfp_[a-z0-9\\-_\\.=]{59})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "tfp_"
+   ],
+   "context": true
+  },
+  {
+   "label": "Vault Batch Token",
+   "regex": "\\b(hvb\\.[\\w-]{138,300})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "hvb."
+   ],
+   "context": false,
+   "entropy": 4
+  },
+  {
+   "label": "Vault Service Token",
+   "regex": "\\b((?:hvs\\.[\\w-]{90,120}|s\\.(?i:[a-z0-9]{24})))(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "hvs.",
+    "s."
+   ],
+   "context": false,
+   "entropy": 3.5,
+   "allow": [
+    "s\\.[A-Za-z]{24}"
+   ]
+  },
+  {
+   "label": "Yandex Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:yandex)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(t1\\.[A-Z0-9a-z_-]+[=]{0,2}\\.[A-Z0-9a-z_-]{86}[=]{0,2})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "yandex"
+   ],
+   "context": true
+  },
+  {
+   "label": "Yandex API Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:yandex)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(AQVN[A-Za-z0-9_\\-]{35,38})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "yandex"
+   ],
+   "context": true
+  },
+  {
+   "label": "Yandex AWS Access Token",
+   "regex": "(?i)[\\w.-]{0,50}?(?:yandex)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}(YC[a-zA-Z0-9_\\-]{38})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "yandex"
+   ],
+   "context": true
+  },
+  {
+   "label": "Zendesk Secret Key",
+   "regex": "(?i)[\\w.-]{0,50}?(?:zendesk)(?:[ \\t\\w.-]{0,20})[\\s'\"]{0,3}(?:=|>|:{1,3}=|\\|\\||:|=>|\\?=|,)[\\x60'\"\\s=]{0,5}([a-z0-9]{40})(?:[\\x60'\"\\s;]|\\\\[nr]|$)",
+   "keywords": [
+    "zendesk"
+   ],
+   "context": true
+  }
+ ]
+}

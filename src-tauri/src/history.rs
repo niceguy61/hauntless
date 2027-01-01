@@ -78,6 +78,10 @@ pub fn ghost_cleanup(count: usize, quarantined: bool) -> String {
     format!("고스트 {count}개 {}", if quarantined { "격리" } else { "영구삭제" }) // i18n-ok
 }
 
+pub fn project_cleanup(count: usize, quarantined: bool) -> String {
+    format!("빌드 폴더 {count}개 {}", if quarantined { "격리" } else { "영구삭제" }) // i18n-ok
+}
+
 pub fn cache_cleanup(id: &str) -> String {
     format!("캐시 정리: {id}") // i18n-ok
 }
@@ -100,6 +104,15 @@ fn to_english(s: &str) -> Option<String> {
             _ => None,
         };
     }
+    if let Some(rest) = s.strip_prefix("빌드 폴더 ") { // i18n-ok
+        let (n, action) = rest.split_once("개 ")?; // i18n-ok
+        let folders = if n == "1" { "build folder" } else { "build folders" };
+        return match action {
+            "격리" => Some(format!("Quarantined {n} {folders}")), // i18n-ok
+            "영구삭제" => Some(format!("Permanently deleted {n} {folders}")), // i18n-ok
+            _ => None,
+        };
+    }
     if let Some(id) = s.strip_prefix("캐시 정리: ") { // i18n-ok
         return Some(format!("Cleaned cache: {id}"));
     }
@@ -116,6 +129,7 @@ mod tests {
         let en = |s: String| display(s, true);
         assert_eq!(en(ghost_cleanup(1, true)), "Quarantined 1 ghost");
         assert_eq!(en(ghost_cleanup(3, false)), "Permanently deleted 3 ghosts");
+        assert_eq!(en(project_cleanup(2, true)), "Quarantined 2 build folders");
         assert_eq!(en(cache_cleanup("npm-cache")), "Cleaned cache: npm-cache");
         assert_eq!(en(docker_prune("images")), "Docker cleanup: images");
         assert_eq!(en("lodash → 4.17.21".into()), "lodash → 4.17.21");

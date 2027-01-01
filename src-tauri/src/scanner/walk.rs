@@ -53,6 +53,10 @@ fn walk_one<FDir, FFile>(
         let Ok(ft) = entry.file_type() else { continue };
         let path = entry.path();
         if ft.is_dir() {
+            // 앱이 격리해 둔 폴더는 어떤 검사에서도 다시 찾지 않는다.
+            if entry.file_name() == crate::safety::VOLUME_QUARANTINE {
+                continue;
+            }
             if !visit_dir(&path, depth + 1) {
                 continue;
             }

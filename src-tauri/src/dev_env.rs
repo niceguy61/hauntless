@@ -35,43 +35,79 @@ fn home() -> PathBuf {
     dirs::home_dir().unwrap_or_else(|| PathBuf::from("C:\\"))
 }
 
+/// 환경 변수로 옮긴 위치. 없으면 None.
+fn env_dir(name: &str) -> Option<PathBuf> {
+    std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
 fn specs() -> Vec<Spec> {
-    let l = local();
+    // Windows는 %LOCALAPPDATA%, macOS는 ~/Library/Caches
+    let c = dirs::cache_dir().unwrap_or_else(local);
     let h = home();
+    let win = cfg!(windows);
+    // npm과 uv는 macOS에서도 홈 폴더 아래를 쓴다.
+    let npm = if win { c.join("npm-cache") } else { h.join(".npm") };
+    let uv = env_dir("UV_CACHE_DIR")
+        .unwrap_or_else(|| if win { c.join("uv").join("cache") } else { h.join(".cache").join("uv") });
+    let pnpm_home = if cfg!(target_os = "macos") { h.join("Library").join("pnpm") } else { local().join("pnpm") };
+    let huggingface = env_dir("HF_HUB_CACHE").unwrap_or_else(|| {
+        env_dir("HF_HOME").unwrap_or_else(|| h.join(".cache").join("huggingface")).join("hub")
+    });
     let mut v = vec![
         Spec {
             id: "npm-cache",
             label: msg!("npm 캐시", "npm cache"),
             tool: "Node.js",
-            path: l.join("npm-cache"),
+            path: npm,
             command: Some("npm cache clean --force"),
         },
         Spec {
             id: "yarn-cache",
             label: msg!("Yarn 캐시", "Yarn cache"),
             tool: "Node.js",
-            path: l.join("Yarn").join("Cache"),
+            path: if win { c.join("Yarn").join("Cache") } else { c.join("Yarn") },
             command: Some("yarn cache clean"),
         },
         Spec {
             id: "pnpm-store",
             label: msg!("pnpm 스토어", "pnpm store"),
             tool: "Node.js",
-            path: l.join("pnpm-store"),
+            path: pnpm_home.join("store"),
             command: Some("pnpm store prune"),
         },
         Spec {
             id: "pip-cache",
             label: msg!("pip 캐시", "pip cache"),
             tool: "Python",
-            path: l.join("pip").join("Cache"),
+            path: if win { c.join("pip").join("Cache") } else { c.join("pip") },
             command: Some("pip cache purge"),
+        },
+        Spec {
+            id: "uv-cache",
+            label: msg!("uv 캐시", "uv cache"),
+            tool: "Python",
+            path: uv,
+            command: Some("uv cache clean"),
+        },
+        Spec {
+            id: "huggingface",
+            label: msg!("Hugging Face 모델", "Hugging Face models"),
+            tool: "Python",
+            path: huggingface,
+            command: None,
+        },
+        Spec {
+            id: "playwright",
+            label: msg!("Playwright 브라우저", "Playwright browsers"),
+            tool: "Node.js",
+            path: c.join("ms-playwright"),
+            command: None,
         },
         Spec {
             id: "go-build",
             label: msg!("Go 빌드 캐시", "Go build cache"),
             tool: "Go",
-            path: l.join("go-build"),
+            path: c.join("go-build"),
             command: Some("go clean -cache"),
         },
         Spec {
@@ -117,6 +153,15 @@ fn specs() -> Vec<Spec> {
             command: None,
         },
     ];
+    if cfg!(target_os = "macos") {
+        v.push(Spec {
+            id: "xcode-derived",
+            label: msg!("Xcode 빌드 데이터", "Xcode derived data"),
+            tool: "Xcode",
+            path: h.join("Library").join("Developer").join("Xcode").join("DerivedData"),
+            command: None,
+        });
+    }
     v.retain(|s| s.path.exists());
     v
 }
@@ -142,7 +187,8 @@ pub fn scan() -> DevEnvScan {
             }
         })
         .collect();
-    let total = targets.iter().map(|t| t.size).sum();
+    // 화면에 '예상 절감량'으로 보이므로 앱이 정리할 수 있는 것만 더한다.
+    let total = targets.iter().filter(|t| t.cleanable).map(|t| t.size).sum();
     DevEnvScan { targets, total }
 }
 

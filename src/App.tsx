@@ -35,6 +35,7 @@ import type {
   QuarantineEntry,
   RiskLevel,
   ScanProgress,
+  ScanResult,
   Settings,
   ThreatResult,
 } from "./types";
@@ -81,6 +82,7 @@ export default function App() {
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<SortKey>("risk");
   const [query, setQuery] = useState("");
+  const [timing, setTiming] = useState<ScanResult | null>(null);
   const [layoutMode, setLayoutMode] = useState<"list" | "map">("list");
   const [quarantine, setQuarantine] = useState<QuarantineEntry[]>([]);
   const [lastScan, setLastScan] = useState<{ count: number; size: number } | null>(null);
@@ -171,11 +173,13 @@ export default function App() {
         selectedRoots,
         lang,
       );
-      setGhosts(result);
-      setSelected(new Set(result.filter((g) => g.risk === "safe").map((g) => g.id)));
+      const found = result.ghosts;
+      setTiming(result);
+      setGhosts(found);
+      setSelected(new Set(found.filter((g) => g.risk === "safe").map((g) => g.id)));
       setLastScan({
-        count: result.length,
-        size: result.reduce((s, g) => s + g.size, 0),
+        count: found.length,
+        size: found.reduce((s, g) => s + g.size, 0),
       });
       setStage("review");
     } catch (e) {
@@ -383,7 +387,17 @@ export default function App() {
             onRootsChange={onSetRoots}
           />
         ) : view === "dev" ? (
-          <DevPanel />
+          <DevPanel
+            drives={drives}
+            selectedRoots={selectedRoots}
+            exclusions={appSettings?.exclusions ?? []}
+            onRootsChange={onSetRoots}
+            onQuarantineChange={loadQuarantine}
+            onOpenQuarantine={() => {
+              setView("quarantine");
+              loadQuarantine();
+            }}
+          />
         ) : view === "settings" ? (
           <SettingsPanel
             settings={appSettings}
@@ -446,6 +460,7 @@ export default function App() {
                 <ReviewHeader
                   count={ghosts.length}
                   totalSize={totalSize}
+                  timing={timing}
                   filter={filter}
                   setFilter={setFilter}
                   sort={sort}
@@ -731,9 +746,28 @@ function Sidebar({
   );
 }
 
+/** 걸린 시간. 마우스를 올리면 단계별로 보여 준다. */
+function ScanTiming({ result }: { result: ScanResult }) {
+  const { t } = useI18n();
+  const sec = (ms: number) => t("scan.seconds", { s: (ms / 1000).toFixed(1) });
+  const detail = result.phases
+    .map((p) => {
+      const key = `phase.${p.name}`;
+      return `${t(key)}: ${sec(p.ms)}`;
+    })
+    .join("\n");
+  return (
+    <span title={detail} className="ml-3 tabular-nums text-faint">
+      {t("scan.took", { time: sec(result.duration_ms) })}
+      {result.cancelled && ` · ${t("scan.stoppedEarly")}`}
+    </span>
+  );
+}
+
 function ReviewHeader({
   count,
   totalSize,
+  timing,
   filter,
   setFilter,
   sort,
@@ -750,6 +784,7 @@ function ReviewHeader({
 }: {
   count: number;
   totalSize: number;
+  timing: ScanResult | null;
   filter: Filter;
   setFilter: (f: Filter) => void;
   sort: SortKey;
@@ -782,6 +817,7 @@ function ReviewHeader({
           <p className="mt-1 text-sm text-muted">
             {t("review.reclaim")}{" "}
             <b className="text-gb">{formatBytes(totalSize)}</b>
+            {timing && <ScanTiming result={timing} />}
           </p>
         </div>
         <div className="flex items-center gap-2">

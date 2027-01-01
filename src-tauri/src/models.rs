@@ -11,6 +11,7 @@ pub enum GhostKind {
     OrphanStartup,
     WindowsOld,
     OldDownload,
+    ProjectArtifact,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
@@ -34,6 +35,21 @@ pub struct Ghost {
     pub confidence: u8,
     pub reason: String,
     pub modified: Option<i64>,
+}
+
+/// 스캔 단계별 걸린 시간. `name`은 화면의 `phase.*` 문구를 가리킨다.
+#[derive(Debug, Clone, Serialize)]
+pub struct PhaseTime {
+    pub name: &'static str,
+    pub ms: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ScanResult {
+    pub ghosts: Vec<Ghost>,
+    pub phases: Vec<PhaseTime>,
+    pub duration_ms: u64,
+    pub cancelled: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -13,6 +13,7 @@ mod metrics;
 mod models;
 mod origin;
 mod osv;
+mod projects;
 mod safety;
 mod scanner;
 mod secrets;
@@ -59,6 +60,9 @@ pub fn run() {
             commands::cve_scan,
             commands::secret_scan,
             commands::cancel_secret_scan,
+            commands::project_scan,
+            commands::cancel_project_scan,
+            commands::delete_projects,
             commands::devenv_scan,
             commands::devenv_clean,
             commands::toolchains,

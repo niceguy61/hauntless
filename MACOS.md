@@ -47,7 +47,7 @@ npm run tauri build -- --target universal-apple-darwin
 - **Windows Defender (MpCmdRun)** and **WSL** features are skipped.
 - **GPU/VRAM** uses `nvidia-smi` (N/A on Mac) → shown as "N/A".
 - **Docker** works if Docker Desktop for Mac is running.
-- Dev-cache paths are Windows-oriented (macOS cache dirs may show 0/partial).
+- Dev-cache paths follow the macOS defaults (`~/Library/Caches`, `~/.npm`, `~/Library/pnpm`) but have not been run on a Mac yet.
 - AI connections use the same settings (Settings → AI connection) but have not been run on a Mac
   yet; only the CLI and key-storage code was type-checked. API keys go to the login keychain;
   an un-signed build may ask for keychain access again after each rebuild.

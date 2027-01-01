@@ -18,6 +18,7 @@ import type {
   DfEntry,
   DockerImage,
   DockerStatus,
+  DriveInfo,
   ScoutResult,
   ToolInfo,
   WslDistro,
@@ -26,6 +27,7 @@ import { api, formatBytes } from "../lib/api";
 import { LangIcon } from "./LangIcon";
 import { useI18n } from "../i18n";
 import { ConfirmModal } from "./ConfirmModal";
+import { ProjectCleanup } from "./ProjectCleanup";
 
 interface Confirm {
   title: string;
@@ -41,9 +43,24 @@ const SENSITIVE = new Set([
   "nuget-packages",
   "maven-repo",
   "gradle-caches",
+  "uv-cache",
 ]);
 
-export function DevPanel() {
+export function DevPanel({
+  drives,
+  selectedRoots,
+  exclusions,
+  onRootsChange,
+  onQuarantineChange,
+  onOpenQuarantine,
+}: {
+  drives: DriveInfo[];
+  selectedRoots: string[];
+  exclusions: string[];
+  onRootsChange: (roots: string[]) => void;
+  onQuarantineChange: () => void;
+  onOpenQuarantine: () => void;
+}) {
   const { t } = useI18n();
   const [scan, setScan] = useState<DevEnvScan | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -350,6 +367,15 @@ export function DevPanel() {
             </div>
           )}
         </Section>
+
+        <ProjectCleanup
+          drives={drives}
+          roots={selectedRoots}
+          exclusions={exclusions}
+          onRootsChange={onRootsChange}
+          onQuarantineChange={onQuarantineChange}
+          onOpenQuarantine={onOpenQuarantine}
+        />
 
         <Section icon={<Server size={16} />} title={t("dev.tools")}>
           <div className="flex flex-wrap gap-2">

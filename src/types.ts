@@ -6,7 +6,8 @@ export type GhostKind =
   | "empty_folder"
   | "orphan_startup"
   | "windows_old"
-  | "old_download";
+  | "old_download"
+  | "project_artifact";
 
 export type RiskLevel = "safe" | "caution" | "danger";
 
@@ -22,6 +23,29 @@ export interface Ghost {
   confidence: number;
   reason: string;
   modified: number | null;
+}
+
+export interface ScanResult {
+  ghosts: Ghost[];
+  /** 단계 이름은 `phase.*` 문구의 키. */
+  phases: { name: string; ms: number }[];
+  duration_ms: number;
+  cancelled: boolean;
+}
+
+export interface ProjectArtifact extends Ghost {
+  tool: string;
+  project: string;
+  last_used: number | null;
+  /** Git에 올라간 파일이 있는지. 저장소가 아니면 null. */
+  tracked: boolean | null;
+  preselect: boolean;
+}
+
+export interface ProjectReport {
+  items: ProjectArtifact[];
+  cancelled: boolean;
+  duration_ms: number;
 }
 
 export interface ScanProgress {
@@ -125,6 +149,8 @@ export interface SecretFinding {
   line: number;
   preview: string;
   tracked: boolean | null;
+  /** AI 도구의 설정 파일이면 도구 이름. */
+  ai_tool: string | null;
 }
 
 export interface SecretReport {

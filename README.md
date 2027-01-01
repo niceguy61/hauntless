@@ -35,7 +35,7 @@
 
 - **Cleans up leftovers:** finds data folders of uninstalled apps, broken shortcuts, old temp files and large files you forgot about.
 - **Checks security:** finds known vulnerabilities, malicious packages and secrets written in plain text.
-- **Tidies dev environments:** clears npm, pip, Cargo and other caches, plus unused Docker data.
+- **Tidies dev environments:** clears npm, pip, Cargo and other caches, build folders of projects you no longer touch, and unused Docker data.
 
 Every file it finds comes with a risk level and the reason it was flagged. By default, files you remove go to quarantine first, so you can restore them anytime.
 
@@ -111,7 +111,7 @@ Hauntless reads your projects' dependency files and looks up known vulnerabiliti
 
 <img src="docs/screenshots/en/05-secrets.png" width="860" alt="Secrets found in each file and whether the file is in Git" />
 
-Finds API keys, tokens and passwords written in plain text in `.env` files, source code and config files. The check runs entirely on your PC and values are masked. It also shows **whether each file is in Git**, so you can first replace the keys that may already have been shared. Past Git history isn't checked.
+Finds API keys, tokens and passwords written in plain text in `.env` files, source code and config files. The check runs entirely on your PC and values are masked. It also shows **whether each file is in Git**, so you can first replace the keys that may already have been shared. Past Git history isn't checked. Product-specific formats also use the [gitleaks](https://github.com/gitleaks/gitleaks) rules (MIT), and settings files of AI tools such as Claude, Cursor and Codex are checked whichever folders you choose.
 
 ### Dev cleanup and quarantine
 
@@ -120,6 +120,7 @@ Finds API keys, tokens and passwords written in plain text in `.env` files, sour
 | ![Dev cleanup](docs/screenshots/en/06-dev-cleanup.png) | ![Quarantine](docs/screenshots/en/07-quarantine.png) |
 
 - **Language caches:** shows the size and the command it will run first, and points out caches that would have to be downloaded again.
+- **Project build folders:** finds `node_modules`, `target`, `.venv` and similar folders next to their project file. Only projects untouched for 30 days whose folder is not in Git are preselected, and cleaned folders go to Quarantine on the same drive.
 - **Docker:** clears unused images, stopped containers and build cache, and checks images for vulnerabilities with Docker Scout.
 - **Quarantine:** put files back where they were or delete them for good. Windows system folders are protected from deletion.
 
@@ -180,6 +181,7 @@ src-tauri/src/
   deps.rs osv.rs     reads dependency files, looks up vulnerabilities
   origin.rs autofix.rs   traces origins, applies patches
   secrets.rs         finds exposed secrets
+  projects.rs        finds project build folders
   dev_env.rs docker.rs   cleans caches and Docker
   ai/                AI explanations (subscription CLI, API key, custom endpoint)
   safety.rs          quarantine, restore, protected paths

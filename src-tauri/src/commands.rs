@@ -1,4 +1,4 @@
-use crate::models::{DeleteReport, Ghost, QuarantineEntry, ScanProgress};
+use crate::models::{DeleteReport, Ghost, QuarantineEntry, ScanProgress, ScanResult};
 use crate::scanner::{self, ScanConfig};
 use crate::safety;
 use std::collections::HashMap;
@@ -13,6 +13,8 @@ pub struct AppState {
     pub ghosts: Arc<Mutex<HashMap<String, Ghost>>>,
     pub cancel: Arc<Mutex<Option<Arc<AtomicBool>>>>,
     pub secret_cancel: Arc<Mutex<Arc<AtomicBool>>>,
+    pub projects: Arc<Mutex<HashMap<String, Ghost>>>,
+    pub project_cancel: Arc<Mutex<Arc<AtomicBool>>>,
 }
 
 fn resolve_profile(profile: Option<&str>) -> PathBuf {
@@ -37,12 +39,12 @@ pub async fn scan(
     threshold_mb: Option<u64>,
     roots: Option<Vec<String>>,
     lang: Option<String>,
-) -> Result<Vec<Ghost>, String> {
+) -> Result<ScanResult, String> {
     let ghosts_store = state.ghosts.clone();
     let cancel_slot = state.cancel.clone();
     let app_handle = app.clone();
 
-    let list = tauri::async_runtime::spawn_blocking(move || {
+    tauri::async_runtime::spawn_blocking(move || {
         let profile_path = resolve_profile(profile.as_deref());
         let flag = Arc::new(AtomicBool::new(false));
         if let Ok(mut slot) = cancel_slot.lock() {
@@ -79,20 +81,18 @@ pub async fn scan(
             let _ = app_handle.emit("scan-progress", p);
         };
 
-        let list = scanner::run_scan(&profile_path, &cfg, &flag, emitter);
+        let result = scanner::run_scan(&profile_path, &cfg, &flag, emitter);
 
         if let Ok(mut store) = ghosts_store.lock() {
             store.clear();
-            for g in &list {
+            for g in &result.ghosts {
                 store.insert(g.id.clone(), g.clone());
             }
         }
-        Ok::<_, String>(list)
+        Ok::<_, String>(result)
     })
     .await
-    .map_err(|e| e.to_string())??;
-
-    Ok(list)
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -384,6 +384,97 @@ pub fn cancel_secret_scan(state: State<'_, AppState>) {
     if let Ok(flag) = state.secret_cancel.lock() {
         flag.store(true, std::sync::atomic::Ordering::Relaxed);
     }
+}
+
+#[tauri::command]
+pub async fn project_scan(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    roots: Option<Vec<String>>,
+) -> Result<crate::projects::ProjectReport, String> {
+    let roots: Vec<PathBuf> = match roots {
+        Some(r) if !r.is_empty() => r.into_iter().map(PathBuf::from).collect(),
+        _ => vec![resolve_profile(None)],
+    };
+    crate::settings::check_roots(&roots)?;
+    let exclusions = crate::settings::load().exclusions;
+    let flag = Arc::new(AtomicBool::new(false));
+    *state.project_cancel.lock().map_err(|e| e.to_string())? = flag.clone();
+
+    let report = tauri::async_runtime::spawn_blocking(move || {
+        crate::projects::scan(&roots, &exclusions, &flag, |folders, found, path| {
+            let _ = app.emit(
+                "project-progress",
+                serde_json::json!({ "files": folders, "found": found, "current_path": path }),
+            );
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+
+    let mut store = state.projects.lock().map_err(|e| e.to_string())?;
+    *store = report.items.iter().map(|i| (i.ghost.id.clone(), i.ghost.clone())).collect();
+    Ok(report)
+}
+
+#[tauri::command]
+pub fn cancel_project_scan(state: State<'_, AppState>) {
+    if let Ok(flag) = state.project_cancel.lock() {
+        flag.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+#[tauri::command]
+pub async fn delete_projects(
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+    permanent: bool,
+) -> Result<DeleteReport, String> {
+    let items: Vec<Ghost> = {
+        let store = state.projects.lock().map_err(|e| e.to_string())?;
+        ids.iter().filter_map(|id| store.get(id).cloned()).collect()
+    };
+    if items.is_empty() {
+        return Err(msg!("선택된 항목이 없습니다.", "Nothing is selected."));
+    }
+
+    let report = tauri::async_runtime::spawn_blocking(move || {
+        let exclusions = crate::settings::load().exclusions;
+        let (ok, changed): (Vec<Ghost>, Vec<Ghost>) = items.into_iter().partition(|g| {
+            crate::projects::still_removable(std::path::Path::new(&g.path), &exclusions)
+        });
+        let mut report = safety::process(&ok, &Uuid::new_v4().to_string(), !permanent);
+        report.failed += changed.len() as u64;
+        report.items.extend(changed.into_iter().map(|g| crate::models::DeleteOutcome {
+            id: g.id,
+            path: g.path,
+            size: g.size,
+            ok: false,
+            message: msg!(
+                "검사한 뒤 폴더가 바뀌어 건너뛰었습니다. 다시 검사하세요.",
+                "The folder changed after the scan, so it was skipped. Scan again."
+            ),
+        }));
+        safety::audit_log(&report);
+        report
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+
+    let ok_count = report.items.iter().filter(|i| i.ok).count();
+    if let Ok(mut store) = state.projects.lock() {
+        for item in report.items.iter().filter(|i| i.ok) {
+            store.remove(&item.id);
+        }
+    }
+    if ok_count > 0 {
+        crate::history::record(
+            "ghost_cleanup",
+            &crate::history::project_cleanup(ok_count, report.quarantined),
+            report.reclaimed,
+        );
+    }
+    Ok(report)
 }
 
 #[tauri::command]

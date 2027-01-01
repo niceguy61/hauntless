@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ExternalLink, GitBranch, KeyRound, Loader2, ShieldCheck, Square } from "lucide-react";
+import { Bot, ExternalLink, GitBranch, KeyRound, Loader2, ShieldCheck, Square } from "lucide-react";
 import type { DriveInfo, SecretFinding, SecretProgress, SecretReport } from "../types";
 import { api, onSecretProgress } from "../lib/api";
 import { useI18n } from "../i18n";
@@ -155,6 +155,11 @@ export function SecretPanel({
                     <p className="min-w-0 flex-1 truncate font-mono text-xs text-ink" title={file}>
                       {file}
                     </p>
+                    {items[0].ai_tool && (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-proton/40 bg-proton/10 px-2.5 py-1 text-xs font-bold text-proton">
+                        <Bot size={12} /> {t("secret.aiConfig", { tool: items[0].ai_tool })}
+                      </span>
+                    )}
                     {items[0].tracked !== null && (
                       <span
                         className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${

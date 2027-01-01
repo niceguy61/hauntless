@@ -14,10 +14,11 @@ import type {
   DriveInfo,
   DfEntry,
   FixReport,
-  Ghost,
   HistoryEvent,
+  ProjectReport,
   QuarantineEntry,
   ScanProgress,
+  ScanResult,
   ScoutResult,
   SecretProgress,
   SecretReport,
@@ -58,7 +59,7 @@ export const api = {
     roots?: string[],
     lang?: string,
   ) =>
-    invoke<Ghost[]>("scan", {
+    invoke<ScanResult>("scan", {
       profile: profile ?? null,
       thresholdMb: thresholdMb ?? null,
       roots: roots && roots.length > 0 ? roots : null,
@@ -166,6 +167,12 @@ export const api = {
       }),
     ),
 
+  projectScan: (roots: string[]) =>
+    invoke<ProjectReport>("project_scan", { roots: roots.length > 0 ? roots : null }),
+  cancelProjectScan: () => invoke<void>("cancel_project_scan"),
+  deleteProjects: (ids: string[], permanent: boolean) =>
+    changes(invoke<DeleteReport>("delete_projects", { ids, permanent })),
+
   devenvScan: () => invoke<DevEnvScan>("devenv_scan"),
   devenvClean: (id: string) => changes(invoke<string>("devenv_clean", { id })),
   toolchains: () => invoke<ToolInfo[]>("toolchains"),
@@ -199,6 +206,11 @@ export function onScanProgress(cb: (p: ScanProgress) => void) {
 
 export function onSecretProgress(cb: (p: SecretProgress) => void) {
   return listen<SecretProgress>("secret-progress", (e) => cb(e.payload));
+}
+
+/** 진행 상황의 모양은 비밀키 검사와 같고, files는 확인한 폴더 수다. */
+export function onProjectProgress(cb: (p: SecretProgress) => void) {
+  return listen<SecretProgress>("project-progress", (e) => cb(e.payload));
 }
 
 export function formatBytes(bytes: number, digits = 1): string {
