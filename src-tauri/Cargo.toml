@@ -1,6 +1,6 @@
 [package]
 name = "hauntless"
-version = "0.3.0"
+version = "0.3.1"
 description = "Leftover file cleaner and security checker"
 authors = ["you"]
 edition = "2024"
