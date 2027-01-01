@@ -12,9 +12,10 @@ import {
   Wand2,
   AlertTriangle,
   Check,
+  Square,
 } from "lucide-react";
-import type { CveFinding, CveReport, DepTrace, DriveInfo, FixReport } from "../types";
-import { api } from "../lib/api";
+import type { CveFinding, CveReport, DepTrace, DriveInfo, FixReport, SecretProgress } from "../types";
+import { api, onCveProgress } from "../lib/api";
 import { useI18n } from "../i18n";
 import { ScopePicker } from "./ScopePicker";
 
@@ -269,14 +270,36 @@ export function CvePanel({
   const [scanned, setScanned] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [progress, setProgress] = useState<SecretProgress | null>(null);
+  const [stopped, setStopped] = useState(false);
+  const [stopping, setStopping] = useState(false);
+
+  useEffect(() => {
+    const un = onCveProgress(setProgress);
+    return () => {
+      un.then((f) => f());
+      // 화면을 떠나면 결과를 볼 수 없으므로 검사도 멈춘다.
+      api.cancelCveScan().catch(() => {});
+    };
+  }, []);
+
+  const stop = () => {
+    setStopping(true);
+    api.cancelCveScan().catch(() => {});
+  };
+
   const run = async () => {
     setLoading(true);
+    setProgress(null);
+    setStopped(false);
+    setStopping(false);
     setError(null);
     setReport(null);
     setScanned(scopeLabel);
     try {
       const r = await api.cveScan(selectedRoots);
       setReport(r);
+      setStopped(r === null);
     } catch (e) {
       setError(String(e));
     } finally {
@@ -418,16 +441,16 @@ export function CvePanel({
             <p className="mt-1 text-sm text-muted">{t("cve.desc")}</p>
           </div>
           <button
-            onClick={run}
-            disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl bg-danger px-6 py-3 text-sm font-bold text-white transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
+            onClick={loading ? stop : run}
+            disabled={stopping && loading}
+            className={`inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold transition-all active:scale-[0.98] disabled:opacity-60 ${
+              loading
+                ? "border border-line bg-panel text-muted hover:text-danger"
+                : "bg-danger text-white hover:brightness-110"
+            }`}
           >
-            {loading ? (
-              <Loader2 size={17} className="animate-spin" />
-            ) : (
-              <PackageSearch size={17} />
-            )}
-            {report ? t("cve.rescan") : t("cve.scan")}
+            {loading ? <Square size={15} /> : <PackageSearch size={17} />}
+            {loading ? t("scan.cancel") : report ? t("cve.rescan") : t("cve.scan")}
           </button>
         </div>
         <div className="mt-3">
@@ -451,7 +474,19 @@ export function CvePanel({
           <div className="flex h-full flex-col items-center justify-center gap-3 text-muted">
             <Loader2 size={28} className="animate-spin text-proton" />
             <p className="text-sm">{t("cve.tracing")}</p>
+            {progress && (
+              <p className="text-xs">
+                {t("cve.progress", { n: progress.files, f: progress.found })}
+              </p>
+            )}
+            <p className="max-w-xl truncate font-mono text-xs text-faint">
+              {progress?.current_path ?? ""}
+            </p>
           </div>
+        )}
+
+        {stopped && !loading && (
+          <p className="mb-4 text-center text-sm text-muted">{t("cve.stopped")}</p>
         )}
 
         {error && (

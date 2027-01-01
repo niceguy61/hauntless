@@ -123,11 +123,14 @@ export const api = {
   virusScan: (ids: string[], useDefender: boolean) =>
     invoke<ThreatResult[]>("virus_scan", { ids, useDefender }),
 
+  /** 중간에 멈추면 null. */
   cveScan: (roots?: string[], maxDepth?: number) =>
-    invoke<CveReport>("cve_scan", {
+    invoke<CveReport | null>("cve_scan", {
       roots: roots && roots.length > 0 ? roots : null,
       maxDepth: maxDepth ?? null,
     }),
+
+  cancelCveScan: () => invoke<void>("cancel_cve_scan"),
 
   secretScan: (roots: string[]) =>
     invoke<SecretReport>("secret_scan", { roots: roots.length > 0 ? roots : null }),
@@ -217,6 +220,11 @@ export function onScanProgress(cb: (p: ScanProgress) => void) {
 
 export function onSecretProgress(cb: (p: SecretProgress) => void) {
   return listen<SecretProgress>("secret-progress", (e) => cb(e.payload));
+}
+
+/** 진행 상황의 모양은 비밀키 검사와 같고, files는 확인한 폴더 수다. */
+export function onCveProgress(cb: (p: SecretProgress) => void) {
+  return listen<SecretProgress>("cve-progress", (e) => cb(e.payload));
 }
 
 /** 진행 상황의 모양은 비밀키 검사와 같고, files는 확인한 폴더 수다. */

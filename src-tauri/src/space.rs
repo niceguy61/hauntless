@@ -174,7 +174,9 @@ pub fn scan<F: Fn(u64, u64, &str) + Sync>(
     let roots = crate::settings::dedupe_roots(roots);
     let mut root = Node::default();
     for r in &roots {
-        let n = walk.dir(r, r.to_string_lossy().to_string());
+        let n = crate::scanner::pace::run(std::slice::from_ref(r), || {
+            walk.dir(r, r.to_string_lossy().to_string())
+        });
         root.size += n.size;
         root.files += n.files;
         root.dirs.push(n);

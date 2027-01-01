@@ -24,7 +24,9 @@ pub fn par_walk_dir<FDir, FFile>(
     // 루트 자체가 파일인 경우도 처리 (예: 단일 매니페스트 경로)
     match std::fs::metadata(root) {
         Ok(m) if m.is_file() => visit_file(root, 0, &m),
-        _ => walk_one(root, 0, cancel, &visit_dir, &visit_file),
+        _ => super::pace::run(&[root.to_path_buf()], || {
+            walk_one(root, 0, cancel, &visit_dir, &visit_file)
+        }),
     }
 }
 

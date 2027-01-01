@@ -32,6 +32,12 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(commands::AppState::default())
         .manage(crate::metrics::SysState::new())
+        .on_window_event(|window, event| {
+            use tauri::Manager;
+            if let tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed = event {
+                window.state::<commands::AppState>().cancel_all();
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             commands::get_profile,
             commands::scan,
@@ -59,6 +65,7 @@ pub fn run() {
             commands::defender_available,
             commands::virus_scan,
             commands::cve_scan,
+            commands::cancel_cve_scan,
             commands::secret_scan,
             commands::cancel_secret_scan,
             commands::space_scan,

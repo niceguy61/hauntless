@@ -42,6 +42,8 @@ export function ProjectCleanup({
     const un = onProjectProgress(setProgress);
     return () => {
       un.then((f) => f());
+      // 화면을 떠나면 결과를 볼 수 없으므로 검사도 멈춘다.
+      api.cancelProjectScan().catch(() => {});
     };
   }, []);
 

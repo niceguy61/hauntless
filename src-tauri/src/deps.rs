@@ -2,6 +2,7 @@ use regex::Regex;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use crate::scanner::walk::par_walk_dir;
@@ -61,19 +62,27 @@ fn is_skip_dir(name: &str) -> bool {
     SKIP_DIRS.iter().any(|s| *s == n)
 }
 
-pub fn discover_and_parse(
+/// `on_progress(확인한 폴더 수, 찾은 의존성 파일 수, 현재 경로)`
+pub fn discover_and_parse<F: Fn(u64, u64, &str) + Sync>(
     roots: &[PathBuf],
     exclusions: &[String],
     max_depth: usize,
+    cancel: &AtomicBool,
+    on_progress: F,
 ) -> DepScan {
+    let (dirs, found) = (AtomicU64::new(0), AtomicU64::new(0));
     let out: Mutex<DepScan> = Mutex::new(DepScan::default());
     let excluded = crate::settings::ExclusionSet::new(exclusions);
 
-    for root in roots {
+    for root in crate::settings::dedupe_roots(roots) {
         par_walk_dir(
-            root,
-            &std::sync::atomic::AtomicBool::new(false),
+            &root,
+            cancel,
             |dir, depth| {
+                let n = dirs.fetch_add(1, Ordering::Relaxed) + 1;
+                if n % 200 == 0 {
+                    on_progress(n, found.load(Ordering::Relaxed), &dir.to_string_lossy());
+                }
                 // dir 안의 파일/하위 폴더는 depth+1에 위치. WalkDir max_depth와
                 // 동등하게: depth >= max_depth인 폴더는 더 볼 것이 없으므로 건너뜀.
                 if depth >= max_depth {
@@ -101,6 +110,7 @@ pub fn discover_and_parse(
                 }
                 let deps = parse_file(file, &fname);
                 if !deps.is_empty() {
+                    found.fetch_add(1, Ordering::Relaxed);
                     let mut o = out.lock().unwrap_or_else(|e| e.into_inner());
                     o.manifests.push(file.to_string_lossy().to_string());
                     o.deps.extend(deps);
@@ -462,7 +472,9 @@ mod tests {
         std::fs::create_dir_all(&store).unwrap();
         std::fs::write(store.join("package-lock.json"), lock).unwrap();
 
-        let scan = discover_and_parse(&[base.clone()], &[], 6);
+        let scan = discover_and_parse(&[base.clone()], &[], 6, &AtomicBool::new(false), |_, _, _| {});
+        let stopped = discover_and_parse(&[base.clone()], &[], 6, &AtomicBool::new(true), |_, _, _| {});
+        assert!(stopped.manifests.is_empty(), "cancelled scan must not read anything");
         assert_eq!(scan.manifests.len(), 1, "{:?}", scan.manifests);
         assert!(
             scan.manifests[0].replace('\\', "/").contains("proj/package-lock.json"),

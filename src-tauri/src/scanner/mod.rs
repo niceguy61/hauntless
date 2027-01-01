@@ -1,6 +1,7 @@
 pub mod inventory;
 pub mod large_files;
 pub mod orphans;
+pub mod pace;
 pub mod walk;
 
 use crate::models::{Ghost, PhaseTime, ScanProgress, ScanResult};

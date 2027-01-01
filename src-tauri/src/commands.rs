@@ -1,9 +1,10 @@
 use crate::models::{DeleteReport, Ghost, QuarantineEntry, ScanProgress, ScanResult};
 use crate::scanner::{self, ScanConfig};
 use crate::safety;
+use futures_util::future::{abortable, AbortHandle};
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, State};
 use uuid::Uuid;
@@ -17,6 +18,38 @@ pub struct AppState {
     pub project_cancel: Arc<Mutex<Arc<AtomicBool>>>,
     pub space: Arc<Mutex<crate::space::SpaceMap>>,
     pub space_cancel: Arc<Mutex<Arc<AtomicBool>>>,
+    pub cve_cancel: Arc<Mutex<Arc<AtomicBool>>>,
+    /// OSV.dev 조회를 기다리는 중에도 바로 멈추기 위한 핸들.
+    pub cve_abort: Arc<Mutex<Option<AbortHandle>>>,
+}
+
+impl AppState {
+    /// 진행 중인 검사를 모두 멈춘다. 창을 닫은 뒤에도 디스크를 계속 읽지 않게 한다.
+    pub fn cancel_all(&self) {
+        if let Some(flag) = self.cancel.lock().ok().and_then(|s| s.clone()) {
+            flag.store(true, Ordering::Relaxed);
+        }
+        for slot in [&self.secret_cancel, &self.project_cancel, &self.space_cancel, &self.cve_cancel] {
+            stop(slot);
+        }
+        if let Some(h) = self.cve_abort.lock().ok().and_then(|mut s| s.take()) {
+            h.abort();
+        }
+    }
+}
+
+fn stop(slot: &Mutex<Arc<AtomicBool>>) {
+    if let Ok(flag) = slot.lock() {
+        flag.store(true, Ordering::Relaxed);
+    }
+}
+
+/// 새 검사의 중지 신호. 같은 검사가 아직 돌고 있으면 먼저 멈춰 겹쳐 돌지 않게 한다.
+fn begin(slot: &Mutex<Arc<AtomicBool>>) -> Result<Arc<AtomicBool>, String> {
+    let flag = Arc::new(AtomicBool::new(false));
+    let old = std::mem::replace(&mut *slot.lock().map_err(|e| e.to_string())?, flag.clone());
+    old.store(true, Ordering::Relaxed);
+    Ok(flag)
 }
 
 fn resolve_profile(profile: Option<&str>) -> PathBuf {
@@ -50,7 +83,9 @@ pub async fn scan(
         let profile_path = resolve_profile(profile.as_deref());
         let flag = Arc::new(AtomicBool::new(false));
         if let Ok(mut slot) = cancel_slot.lock() {
-            *slot = Some(flag.clone());
+            if let Some(old) = slot.replace(flag.clone()) {
+                old.store(true, Ordering::Relaxed);
+            }
         }
 
         let settings = crate::settings::load();
@@ -319,11 +354,14 @@ pub fn wsl_status() -> Vec<crate::docker::WslDistro> {
     crate::docker::wsl_status()
 }
 
+/// 중간에 멈추면 None.
 #[tauri::command]
 pub async fn cve_scan(
+    app: AppHandle,
+    state: State<'_, AppState>,
     roots: Option<Vec<String>>,
     max_depth: Option<usize>,
-) -> Result<crate::osv::CveReport, String> {
+) -> Result<Option<crate::osv::CveReport>, String> {
     let settings = crate::settings::load();
     let exclusions = settings.exclusions.clone();
     let profile = resolve_profile(None);
@@ -334,24 +372,48 @@ pub async fn cve_scan(
     crate::settings::check_roots(&roots_vec)?;
     let depth = max_depth.unwrap_or(6);
 
+    let flag = begin(&state.cve_cancel)?;
+    let walking = flag.clone();
     let parsed = tauri::async_runtime::spawn_blocking(move || {
-        crate::deps::discover_and_parse(&roots_vec, &exclusions, depth)
+        crate::deps::discover_and_parse(&roots_vec, &exclusions, depth, &walking, |files, found, path| {
+            let _ = app.emit(
+                "cve-progress",
+                serde_json::json!({ "files": files, "found": found, "current_path": path }),
+            );
+        })
     })
     .await
     .map_err(|e| e.to_string())?;
 
+    if flag.load(Ordering::Relaxed) {
+        return Ok(None);
+    }
     if parsed.deps.is_empty() {
-        return Ok(crate::osv::CveReport {
+        return Ok(Some(crate::osv::CveReport {
             manifests: parsed.manifests,
             dependency_count: 0,
             unique_vulns: 0,
             findings: Vec::new(),
             errors: Vec::new(),
             duration_ms: 0,
-        });
+        }));
     }
 
-    Ok(crate::osv::scan(&parsed.deps, parsed.manifests).await)
+    let (job, handle) = abortable(crate::osv::scan(&parsed.deps, parsed.manifests));
+    *state.cve_abort.lock().map_err(|e| e.to_string())? = Some(handle.clone());
+    // 핸들을 넣기 직전에 중지를 눌렀을 수 있다.
+    if flag.load(Ordering::Relaxed) {
+        handle.abort();
+    }
+    Ok(job.await.ok())
+}
+
+#[tauri::command]
+pub fn cancel_cve_scan(state: State<'_, AppState>) {
+    stop(&state.cve_cancel);
+    if let Some(h) = state.cve_abort.lock().ok().and_then(|mut s| s.take()) {
+        h.abort();
+    }
 }
 
 #[tauri::command]
@@ -366,8 +428,7 @@ pub async fn secret_scan(
     };
     crate::settings::check_roots(&roots)?;
     let exclusions = crate::settings::load().exclusions;
-    let flag = Arc::new(AtomicBool::new(false));
-    *state.secret_cancel.lock().map_err(|e| e.to_string())? = flag.clone();
+    let flag = begin(&state.secret_cancel)?;
 
     tauri::async_runtime::spawn_blocking(move || {
         crate::secrets::scan(&roots, &exclusions, &flag, |files, found, path| {
@@ -383,9 +444,7 @@ pub async fn secret_scan(
 
 #[tauri::command]
 pub fn cancel_secret_scan(state: State<'_, AppState>) {
-    if let Ok(flag) = state.secret_cancel.lock() {
-        flag.store(true, std::sync::atomic::Ordering::Relaxed);
-    }
+    stop(&state.secret_cancel);
 }
 
 #[tauri::command]
@@ -400,8 +459,7 @@ pub async fn space_scan(
     };
     crate::settings::check_roots(&roots)?;
     let exclusions = crate::settings::load().exclusions;
-    let flag = Arc::new(AtomicBool::new(false));
-    *state.space_cancel.lock().map_err(|e| e.to_string())? = flag.clone();
+    let flag = begin(&state.space_cancel)?;
 
     let (map, report) = tauri::async_runtime::spawn_blocking(move || {
         let db = crate::space::db_path();
@@ -420,9 +478,7 @@ pub async fn space_scan(
 
 #[tauri::command]
 pub fn cancel_space_scan(state: State<'_, AppState>) {
-    if let Ok(flag) = state.space_cancel.lock() {
-        flag.store(true, std::sync::atomic::Ordering::Relaxed);
-    }
+    stop(&state.space_cancel);
 }
 
 #[tauri::command]
@@ -463,8 +519,7 @@ pub async fn project_scan(
     };
     crate::settings::check_roots(&roots)?;
     let exclusions = crate::settings::load().exclusions;
-    let flag = Arc::new(AtomicBool::new(false));
-    *state.project_cancel.lock().map_err(|e| e.to_string())? = flag.clone();
+    let flag = begin(&state.project_cancel)?;
 
     let report = tauri::async_runtime::spawn_blocking(move || {
         crate::projects::scan(&roots, &exclusions, &flag, |folders, found, path| {
@@ -484,9 +539,7 @@ pub async fn project_scan(
 
 #[tauri::command]
 pub fn cancel_project_scan(state: State<'_, AppState>) {
-    if let Ok(flag) = state.project_cancel.lock() {
-        flag.store(true, std::sync::atomic::Ordering::Relaxed);
-    }
+    stop(&state.project_cancel);
 }
 
 #[tauri::command]

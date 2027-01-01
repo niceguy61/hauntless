@@ -2,6 +2,7 @@
 //! 이름만으로 판단하지 않고, 그 폴더를 만드는 프로젝트 파일이 옆에 있을 때만 대상으로 삼는다.
 
 use crate::models::{Ghost, GhostKind, RiskLevel};
+use crate::scanner::pace;
 use crate::scanner::walk::{dir_stats, par_walk_dir};
 use rayon::prelude::*;
 use serde::Serialize;
@@ -214,19 +215,20 @@ pub fn scan<F: Fn(u64, u64, &str) + Sync>(
         found.iter().filter_map(|(p, _)| p.parent().map(Path::to_path_buf)).collect();
     projects.sort();
     projects.dedup();
-    let activity: HashMap<PathBuf, (bool, Option<i64>, bool)> = projects
+    let paths = projects.clone();
+    let activity: HashMap<PathBuf, (bool, Option<i64>, bool)> = pace::run(&paths, || projects
         .into_par_iter()
         .map(|p| {
             let repo = repo_root(&p);
             let (last, complete) = last_used(&p, repo.as_deref(), cancel);
             (p, (repo.is_some(), last, complete))
         })
-        .collect();
+        .collect());
 
     let now = unix(SystemTime::now());
     let measured = AtomicU64::new(0);
     let total = found.len() as u64;
-    let mut items: Vec<ProjectArtifact> = found
+    let mut items: Vec<ProjectArtifact> = pace::run(&paths, || found
         .into_par_iter()
         .filter_map(|(path, class)| {
             if cancel.load(Ordering::Relaxed) {
@@ -273,7 +275,7 @@ pub fn scan<F: Fn(u64, u64, &str) + Sync>(
                 preselect,
             })
         })
-        .collect();
+        .collect());
     items.sort_by(|a, b| b.ghost.size.cmp(&a.ghost.size).then_with(|| a.ghost.path.cmp(&b.ghost.path)));
     ProjectReport {
         items,
