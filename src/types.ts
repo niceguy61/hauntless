@@ -101,6 +101,7 @@ export interface AppEntry {
   size: number;
   /** 마지막으로 쓴 때. 기록이 없으면 null. */
   last_used: number | null;
+  running: boolean;
 }
 
 export interface AppList {

@@ -4,7 +4,7 @@
 use crate::scanner::inventory::{normalize, InstalledApp};
 use crate::settings::is_within;
 use crate::uninstall::{location, names};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 /// 실행한 프로그램의 경로나 이름과 마지막 실행 시각(유닉스 초).
@@ -16,10 +16,13 @@ const FILETIME_EPOCH: i64 = 11_644_473_600;
 const LAST_RUN: usize = 60;
 
 /// 앱 id별 마지막 사용 시각. 기록이 없는 앱은 빠진다.
-pub fn collect(apps: &[InstalledApp]) -> HashMap<String, i64> {
-    let mut runs = history();
-    runs.extend(running());
-    assign(apps, &runs)
+pub fn last_used(apps: &[InstalledApp]) -> HashMap<String, i64> {
+    assign(apps, &history())
+}
+
+/// 지금 실행 중인 앱의 id. PC를 켤 때 저절로 뜨는 앱도 있어 사용일로 치지 않는다.
+pub fn running_apps(apps: &[InstalledApp]) -> HashSet<String> {
+    assign(apps, &running()).into_keys().collect()
 }
 
 fn running() -> Vec<Run> {
@@ -27,10 +30,6 @@ fn running() -> Vec<Run> {
     if !cfg!(windows) {
         return Vec::new();
     }
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0);
     let mut sys = System::new();
     sys.refresh_processes_specifics(
         ProcessesToUpdate::All,
@@ -39,7 +38,7 @@ fn running() -> Vec<Run> {
     );
     sys.processes()
         .values()
-        .filter_map(|p| Some((p.exe()?.to_string_lossy().to_string(), now)))
+        .filter_map(|p| Some((p.exe()?.to_string_lossy().to_string(), 0)))
         .collect()
 }
 
@@ -201,10 +200,8 @@ mod tests {
             .filter(|a| !a.hidden && a.uninstall.is_some())
             .collect();
         let start = std::time::Instant::now();
-        let (past, now) = (history(), running());
-        let got = assign(&apps, &past);
-        println!("records {}, running {}, apps {}", past.len(), now.len(), apps.len());
-        println!("from records {}, with running {}", got.len(), collect(&apps).len());
+        let (used, now) = (last_used(&apps), running_apps(&apps));
+        println!("apps {}, with a date {}, running {}", apps.len(), used.len(), now.len());
         println!("took {:?}", start.elapsed());
     }
 }

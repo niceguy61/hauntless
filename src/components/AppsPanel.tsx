@@ -238,6 +238,11 @@ export function AppsPanel({
                     </>
                   ) : (
                     <>
+                      {a.running && (
+                        <span className="shrink-0 rounded-md border border-safe/40 bg-safe/10 px-1.5 py-0.5 text-[10px] font-bold text-safe">
+                          {t("apps.running")}
+                        </span>
+                      )}
                       <span className="shrink-0 text-xs text-muted">
                         {a.last_used
                           ? t("proj.lastUsed", { age: relativeAge(a.last_used, lang) })

@@ -33,6 +33,7 @@ pub struct AppEntry {
     pub size: u64,
     /// 마지막으로 쓴 때. 기록이 없으면 None.
     pub last_used: Option<i64>,
+    pub running: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -53,11 +54,13 @@ pub fn list() -> AppList {
         .into_iter()
         .filter(|a| !a.hidden && a.uninstall.is_some() && normalize(&a.name) != "hauntless")
         .collect();
-    let used = crate::last_used::collect(&found);
+    let used = crate::last_used::last_used(&found);
+    let running = crate::last_used::running_apps(&found);
     let mut apps: Vec<AppEntry> = found
         .into_iter()
         .map(|a| AppEntry {
             last_used: used.get(&a.id).copied(),
+            running: running.contains(&a.id),
             id: a.id,
             name: a.name.trim().to_string(),
             publisher: a.publisher,
