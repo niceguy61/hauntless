@@ -45,8 +45,9 @@ if (publish) {
   if (!notesFile) fail("공개하려면 --notes로 릴리스 노트를 지정하세요.");
   if (run("git", ["status", "--porcelain"])) fail("커밋하지 않은 변경이 있습니다.");
   const head = run("git", ["rev-parse", "HEAD"]);
-  const tagged = run("git", ["ls-remote", "origin", `refs/tags/${tag}`]).split("\t")[0];
-  if (tagged !== head) fail(`${tag} 태그를 현재 커밋에 만들고 먼저 push하세요.`);
+  // 주석 태그는 태그 객체와 커밋(^{}) 두 줄로 나온다.
+  const tagged = run("git", ["ls-remote", "origin", `refs/tags/${tag}`, `refs/tags/${tag}^{}`]);
+  if (!tagged.includes(head)) fail(`${tag} 태그를 현재 커밋에 만들고 먼저 push하세요.`);
 }
 
 function secret(name) {
