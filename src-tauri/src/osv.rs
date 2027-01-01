@@ -78,7 +78,90 @@ struct VulnDetail {
     cve: Option<String>,
     summary: String,
     severity: Option<String>,
-    fixed: Option<String>,
+    fixes: Vec<Fix>,
+}
+
+/// 영향 범위 하나. 한 취약점이 여러 패키지와 여러 버전 줄기에 걸칠 수 있다.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+struct Fix {
+    ecosystem: String,
+    package: String,
+    introduced: String,
+    fixed: String,
+}
+
+fn same_package(ecosystem: &str, a: &str, b: &str) -> bool {
+    // PyPI는 대소문자와 - _ . 를 구분하지 않는다.
+    let norm = |s: &str| {
+        let s = s.to_lowercase();
+        if ecosystem == "PyPI" { s.replace(['_', '.'], "-") } else { s }
+    };
+    norm(a) == norm(b)
+}
+
+impl VulnDetail {
+    /// 이 패키지의 지금 버전이 속한 범위의 수정 버전. 범위를 찾지 못하면
+    /// 지금 버전보다 높은 수정 버전 중 가장 낮은 것을 쓰고, 그것도 없으면 None.
+    fn fixed_for(&self, ecosystem: &str, package: &str, version: &str) -> Option<String> {
+        let version = version.trim_start_matches('v');
+        let newer: Vec<&Fix> = self
+            .fixes
+            .iter()
+            .filter(|f| {
+                f.ecosystem == ecosystem
+                    && same_package(ecosystem, &f.package, package)
+                    && ver_cmp(&f.fixed, version) == Ordering::Greater
+            })
+            .collect();
+        let lowest = |it: &mut dyn Iterator<Item = &&Fix>| {
+            it.min_by(|a, b| ver_cmp(&a.fixed, &b.fixed))
+                .map(|f| f.fixed.clone())
+        };
+        lowest(
+            &mut newer
+                .iter()
+                .filter(|f| ver_cmp(&f.introduced, version) != Ordering::Greater),
+        )
+        .or_else(|| lowest(&mut newer.iter()))
+    }
+}
+
+fn parse_fixes(v: &Value) -> Vec<Fix> {
+    let list = |v: &Value, k: &str| v.get(k).and_then(|x| x.as_array()).cloned().unwrap_or_default();
+    let mut out = Vec::new();
+    for af in list(v, "affected") {
+        let field = |k: &str| {
+            af.get("package")
+                .and_then(|p| p.get(k))
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string()
+        };
+        // "Debian:12"처럼 뒤에 붙는 배포판 버전은 뺀다.
+        let ecosystem = field("ecosystem").split(':').next().unwrap_or("").to_string();
+        let package = field("name");
+        for range in list(&af, "ranges") {
+            // GIT 범위의 값은 버전이 아니라 커밋 해시다.
+            if range.get("type").and_then(|x| x.as_str()) == Some("GIT") {
+                continue;
+            }
+            let mut introduced = "0".to_string();
+            for ev in list(&range, "events") {
+                if let Some(i) = ev.get("introduced").and_then(|x| x.as_str()) {
+                    introduced = i.to_string();
+                }
+                if let Some(f) = ev.get("fixed").and_then(|x| x.as_str()).filter(|f| *f != "0") {
+                    out.push(Fix {
+                        ecosystem: ecosystem.clone(),
+                        package: package.clone(),
+                        introduced: introduced.clone(),
+                        fixed: f.to_string(),
+                    });
+                }
+            }
+        }
+    }
+    out
 }
 
 const API: &str = "https://api.osv.dev/v1";
@@ -123,7 +206,7 @@ struct DetailCache(HashMap<String, (String, VulnDetail)>);
 impl DetailCache {
     // VulnDetail을 만드는 방식이 바뀌면 파일 이름의 버전을 올릴 것.
     fn path() -> std::path::PathBuf {
-        crate::settings::settings_dir().join("osv-details-v1.json")
+        crate::settings::settings_dir().join("osv-details-v2.json")
     }
 
     fn load() -> Self {
@@ -250,37 +333,12 @@ fn parse_detail(id: &str, v: &Value) -> VulnDetail {
         .and_then(|s| s.as_str())
         .map(|s| s.to_uppercase());
 
-    let mut fixed: Option<String> = None;
-    if let Some(affected) = v.get("affected").and_then(|a| a.as_array()) {
-        for af in affected {
-            if let Some(ranges) = af.get("ranges").and_then(|r| r.as_array()) {
-                for ra in ranges {
-                    if let Some(events) = ra.get("events").and_then(|e| e.as_array()) {
-                        for ev in events {
-                            if let Some(f) = ev.get("fixed").and_then(|x| x.as_str()) {
-                                if f != "0" {
-                                    let better = match &fixed {
-                                        Some(cur) => ver_cmp(f, cur) == Ordering::Greater,
-                                        None => true,
-                                    };
-                                    if better {
-                                        fixed = Some(f.to_string());
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     VulnDetail {
         aliases,
         cve,
         summary,
         severity,
-        fixed,
+        fixes: parse_fixes(v),
     }
 }
 
@@ -471,7 +529,7 @@ pub async fn scan(deps: &[Dependency], manifests: Vec<String>) -> CveReport {
                 aliases,
                 summary: det.map(|d| d.summary.clone()).unwrap_or_default(),
                 severity: det.and_then(|d| d.severity.clone()),
-                fixed: det.and_then(|d| d.fixed.clone()),
+                fixed: det.and_then(|d| d.fixed_for(&dep.ecosystem, &dep.name, &dep.version)),
                 url: format!("https://osv.dev/vulnerability/{vuln_id}"),
             }
         })
@@ -507,6 +565,53 @@ mod tests {
         assert!(is_malicious("MAL-2026-1", &[]));
         assert!(is_malicious("GHSA-x", &["MAL-2026-1".to_string()]));
         assert!(!is_malicious("GHSA-x", &log4j));
+    }
+
+    #[test]
+    fn fixed_version_comes_from_the_same_package_and_branch() {
+        let range = |eco: &str, name: &str, from: &str, to: &str| {
+            json!({
+                "package": {"ecosystem": eco, "name": name},
+                "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": from}, {"fixed": to}]}],
+            })
+        };
+        // CVE-2023-4863: 한 취약점이 pillow와 electron 등 여러 패키지에 걸친다.
+        let d = parse_detail(
+            "GHSA-j7hp-h8jx-5ppr",
+            &json!({"affected": [
+                range("crates.io", "libwebp-sys", "0", "0.9.3"),
+                range("npm", "electron", "22.0.0", "22.3.24"),
+                range("npm", "electron", "24.0.0", "24.8.3"),
+                range("npm", "electron", "27.0.0-beta.1", "27.0.0-beta.2"),
+                range("PyPI", "pillow", "0", "10.0.1"),
+            ]}),
+        );
+        let fixed = |e, p, v| d.fixed_for(e, p, v);
+        assert_eq!(fixed("PyPI", "Pillow", "9.0.0").as_deref(), Some("10.0.1"));
+        assert_eq!(fixed("npm", "electron", "22.1.0").as_deref(), Some("22.3.24"));
+        assert_eq!(fixed("npm", "electron", "24.0.0").as_deref(), Some("24.8.3"));
+        assert_eq!(fixed("npm", "electron", "23.0.0").as_deref(), Some("24.8.3"));
+        assert_eq!(fixed("npm", "pillow", "9.0.0"), None);
+        assert_eq!(fixed("PyPI", "other", "1.0.0"), None);
+    }
+
+    #[test]
+    fn fixed_version_is_never_a_commit_or_a_downgrade() {
+        let d = parse_detail(
+            "PYSEC-2022-42979",
+            &json!({"affected": [{
+                "package": {"ecosystem": "PyPI", "name": "my_pkg"},
+                "ranges": [
+                    {"type": "GIT", "events": [{"introduced": "0"}, {"fixed": "11918eac0628"}]},
+                    {"type": "ECOSYSTEM", "events": [
+                        {"introduced": "0"}, {"fixed": "8.1.0"},
+                        {"introduced": "9.0.0"}, {"fixed": "9.2.0"}]},
+                ],
+            }]}),
+        );
+        assert_eq!(d.fixed_for("PyPI", "my-pkg", "9.1.0").as_deref(), Some("9.2.0"));
+        assert_eq!(d.fixed_for("PyPI", "my-pkg", "8.0.0").as_deref(), Some("8.1.0"));
+        assert_eq!(d.fixed_for("PyPI", "my-pkg", "9.3.0"), None);
     }
 
     #[test]
