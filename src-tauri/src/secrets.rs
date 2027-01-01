@@ -15,12 +15,12 @@ pub const MAX_FILE_SIZE: u64 = 2 * 1024 * 1024;
 const MAX_FINDINGS: usize = 2000;
 
 /// 내려받은 라이브러리나 도구 캐시. 화면 설명(`secret.skips`)과 함께 바꿀 것.
+/// dist·build·windows처럼 프로젝트 안에서도 쓰는 이름은 넣지 않는다. 배포 번들에 박힌 키를 놓치게 된다.
 const SKIP_DIRS: &[&str] = &[
-    "node_modules", ".git", "target", "dist", "build", "out", "coverage", "vendor", ".idea",
-    ".venv", "venv", "site-packages", "__pycache__", ".next", ".nuxt", ".cache", ".turbo",
-    ".gradle", ".terraform", ".pytest_cache", ".pnpm-store", ".pnpm", "hf-cache", "uv-cache",
-    "appdata", "windows", "recovery", "program files", "program files (x86)", "$recycle.bin",
-    "system volume information",
+    "node_modules", ".git", "target", ".idea", ".venv", "venv", "site-packages", "__pycache__",
+    ".next", ".nuxt", ".cache", ".turbo", ".gradle", ".terraform", ".pytest_cache", ".pnpm-store",
+    ".pnpm", "hf-cache", "uv-cache", "appdata", "program files", "program files (x86)",
+    "$recycle.bin", "system volume information",
 ];
 
 const BINARY_EXTS: &[&str] = &[
@@ -382,6 +382,25 @@ mod tests {
             .map(|f| (f.file.rsplit(['\\', '/']).next().unwrap(), f.tracked))
             .collect();
         assert_eq!(got, [(".env", Some(true)), (".env.local", Some(false))]);
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn build_outputs_and_project_folders_are_scanned() {
+        let base = std::env::temp_dir().join(format!("gb_secret_out_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let dirs = ["build", "coverage", "dist", "out", "recovery", "vendor", "windows"];
+        for d in dirs {
+            std::fs::create_dir_all(base.join(d)).unwrap();
+            std::fs::write(base.join(d).join("app.js"), fake("ghp_", 36)).unwrap();
+        }
+        let r = scan(&[base.clone()], &[], &AtomicBool::new(false), |_, _, _| {});
+        let got: Vec<_> = r
+            .findings
+            .iter()
+            .map(|f| f.file.rsplit(['\\', '/']).nth(1).unwrap())
+            .collect();
+        assert_eq!(got, dirs);
         let _ = std::fs::remove_dir_all(&base);
     }
 
