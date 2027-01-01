@@ -62,7 +62,7 @@ GhostBuster is the former name of Hauntless.
 
 ### macOS (early version)
 
-1. Download `Hauntless_0.3.0_universal.dmg` from the [v0.3.0 release](https://github.com/niceguy61/hauntless/releases/tag/v0.3.0). The same file works on Intel and Apple Silicon Macs.
+1. Download `Hauntless_0.3.2_universal.dmg` from the [v0.3.2 release](https://github.com/niceguy61/hauntless/releases/tag/v0.3.2). The same file works on Intel and Apple Silicon Macs.
 2. Open it and move Hauntless to the Applications folder.
 3. The app isn't notarized by Apple, so macOS blocks the first launch. Try to open it once, then go to **System Settings > Privacy & Security** and click **Open Anyway**. ([Apple's guide](https://support.apple.com/en-us/102445))
 

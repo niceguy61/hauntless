@@ -62,7 +62,7 @@ Hauntless의 이전 이름이 GhostBuster입니다.
 
 ### macOS (초기 버전)
 
-1. [v0.3.0 릴리스](https://github.com/niceguy61/hauntless/releases/tag/v0.3.0)에서 `Hauntless_0.3.0_universal.dmg`를 받습니다. Intel과 Apple Silicon Mac에서 함께 쓰는 파일입니다.
+1. [v0.3.2 릴리스](https://github.com/niceguy61/hauntless/releases/tag/v0.3.2)에서 `Hauntless_0.3.2_universal.dmg`를 받습니다. Intel과 Apple Silicon Mac에서 함께 쓰는 파일입니다.
 2. 파일을 열고 Hauntless를 응용 프로그램 폴더로 옮깁니다.
 3. Apple의 공증을 받지 않은 앱이라 처음 열 때 macOS가 막습니다. 한 번 열어 본 뒤 **시스템 설정 > 개인정보 보호 및 보안**에서 **그래도 열기**를 누르세요. ([Apple 안내](https://support.apple.com/ko-kr/102445))
 
