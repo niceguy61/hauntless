@@ -82,7 +82,12 @@ fn system32() -> PathBuf {
     PathBuf::from(root).join("System32")
 }
 
-/// 실행할 파일과 인자. 전체 경로로 적힌 실제 파일이나 Windows의 msiexec, rundll32만 받는다.
+/// winget은 실행 별칭이라 파일이 있는지 확인할 수 없다. 없으면 실행할 때 오류가 난다.
+fn winget() -> Option<PathBuf> {
+    Some(dirs::data_local_dir()?.join("Microsoft").join("WindowsApps").join("winget.exe"))
+}
+
+/// 실행할 파일과 인자. 전체 경로로 적힌 실제 파일이나 Windows의 msiexec, rundll32, winget만 받는다.
 fn command(app: &InstalledApp, exists: impl Fn(&Path) -> bool) -> Option<(PathBuf, String)> {
     let key = app.id.rsplit('\\').next().unwrap_or_default();
     if app.msi && key.starts_with('{') && key.ends_with('}') {
@@ -100,6 +105,9 @@ fn split_command(line: &str, exists: &impl Fn(&Path) -> bool) -> Option<(PathBuf
             if low == tool || low == format!("{tool}.exe") {
                 return Some(system32().join(format!("{tool}.exe")));
             }
+        }
+        if low == "winget" || low == "winget.exe" {
+            return winget();
         }
         let p = PathBuf::from(s);
         let program = p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe"));
@@ -451,6 +459,8 @@ mod tests {
         assert_eq!(run(r"C:\Program Files\A b\un.exe"), Some((exe, String::new())));
         let (msi, args) = run("MsiExec.exe /I{1}").unwrap();
         assert_eq!((msi, args.as_str()), (system32().join("msiexec.exe"), "/I{1}"));
+        let (exe, args) = run("winget uninstall --product-code jq").unwrap();
+        assert!(exe.ends_with("WindowsApps/winget.exe") && args == "uninstall --product-code jq");
         for bad in [r"C:\gone\un.exe /S", "un.exe", "cmd /c del x", "", "\"", r#""C:\a.bat""#] {
             assert_eq!(run(bad), None, "{bad}");
         }
