@@ -6,7 +6,7 @@
       "nsis": {
         "installMode": "currentUser",
         "installerHooks": "installer-hooks.nsh",
-        "languages": ["Korean", "English"]
+        "languages": ["English", "Korean"]
       }
     }
   }

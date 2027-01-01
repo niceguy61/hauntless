@@ -127,11 +127,13 @@ Finds API keys, tokens and passwords written in plain text in `.env` files, sour
 
 - **Dashboard:** reclaimable space, CPU, memory, GPU and disk status, and your cleanup history
 - **AI explanations (optional):** explains what a file is and whether it's safe to remove. See [AI connection](#ai-connection) for setup.
-- **English and Korean interface:** a few messages still appear only in Korean.
+- **English and Korean interface:** switch any time in Settings.
 
 ## AI connection
 
 Choose one of three options in Settings → AI connection. Available from v0.3.0.
+
+<img src="docs/screenshots/en/08-ai-connection.png" width="860" alt="AI connection settings with a CLI subscription, an API key or a custom endpoint" />
 
 | Option | What you need | Cost |
 |---|---|---|

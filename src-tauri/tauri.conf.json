@@ -48,9 +48,6 @@
       "icons/icon.ico"
     ],
     "windows": {
-      "nsis": {
-        "languages": ["English", "Korean"]
-      },
       "wix": {
         "language": ["ko-KR"]
       },
