@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChartPie, ChevronRight, ExternalLink, File, Folder, Loader2, Square } from "lucide-react";
+import { ChartPie, ChevronRight, ExternalLink, File, Folder, Loader2, Square, Zap } from "lucide-react";
 import type { DriveInfo, SpaceChange, SpaceItem, SpaceProgress, SpaceReport, SpaceView } from "../types";
 import { api, formatBytes, onSpaceProgress } from "../lib/api";
 import { squarify } from "../lib/treemap";
@@ -28,7 +28,18 @@ export function SpacePanel({
   const [tab, setTab] = useState<"map" | "changes">("map");
   const [base, setBase] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
+  /** 마지막으로 누른 검사가 빠른 검사인지. */
+  const [fast, setFast] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // 파일 목록을 통째로 읽는 방식이라 NTFS 드라이브 전체를 골랐을 때만 쓸 수 있다.
+  const canFast =
+    selectedRoots.length > 0 &&
+    selectedRoots.every(
+      (r) =>
+        /^[a-z]:[\\/]?$/i.test(r) &&
+        drives.some((d) => d.fs === "NTFS" && d.mount[0]?.toLowerCase() === r[0].toLowerCase()),
+    );
 
   useEffect(() => {
     const un = onSpaceProgress(setProgress);
@@ -56,14 +67,15 @@ export function SpacePanel({
     }
   };
 
-  const run = async () => {
+  const run = async (quick: boolean) => {
     setLoading(true);
+    setFast(quick);
     setReport(null);
     setProgress(null);
     setTrail([]);
     setTab("map");
     await attempt(async () => {
-      const r = await api.spaceScan(selectedRoots);
+      const r = await api.spaceScan(selectedRoots, quick);
       await openTop();
       setBase(r.compared_to);
       setReport(r);
@@ -100,17 +112,27 @@ export function SpacePanel({
             </h1>
             <p className="mt-1 text-sm text-muted">{t("space.desc")}</p>
           </div>
-          <button
-            onClick={loading ? () => api.cancelSpaceScan().catch(() => {}) : run}
-            className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold transition-all active:scale-[0.98] ${
-              loading
-                ? "border border-line bg-panel text-muted hover:text-danger"
-                : "bg-proton text-void hover:brightness-110"
-            }`}
-          >
-            {loading ? <Square size={15} /> : <ChartPie size={17} />}
-            {loading ? t("scan.cancel") : report ? t("cve.rescan") : t("space.scan")}
-          </button>
+          <div className="flex shrink-0 gap-2">
+            {canFast && !loading && (
+              <button
+                onClick={() => run(true)}
+                className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-proton/50 bg-proton/10 px-5 py-3 text-sm font-bold text-proton transition-all hover:bg-proton/20 active:scale-[0.98]"
+              >
+                <Zap size={16} /> {t("space.fast")}
+              </button>
+            )}
+            <button
+              onClick={loading ? () => api.cancelSpaceScan().catch(() => {}) : () => run(false)}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold transition-all active:scale-[0.98] ${
+                loading
+                  ? "border border-line bg-panel text-muted hover:text-danger"
+                  : "bg-proton text-void hover:brightness-110"
+              }`}
+            >
+              {loading ? <Square size={15} /> : <ChartPie size={17} />}
+              {loading ? t("scan.cancel") : report ? t("cve.rescan") : t("space.scan")}
+            </button>
+          </div>
         </div>
         <div className="mt-3">
           <ScopePicker
@@ -121,6 +143,7 @@ export function SpacePanel({
             disabled={loading}
           />
         </div>
+        {canFast && <p className="mt-2 text-xs text-faint">{t("space.fastHint")}</p>}
       </div>
 
       <div className="flex-1 overflow-y-auto px-8 py-6">
@@ -134,10 +157,12 @@ export function SpacePanel({
           <div className="flex h-full flex-col items-center justify-center gap-3 text-muted">
             <Loader2 size={28} className="animate-spin text-proton" />
             <p className="text-sm">
-              {t("space.progress", {
-                n: progress?.files ?? 0,
-                size: formatBytes(progress?.bytes ?? 0),
-              })}
+              {fast
+                ? t("space.fastProgress", { n: progress?.files ?? 0 })
+                : t("space.progress", {
+                    n: progress?.files ?? 0,
+                    size: formatBytes(progress?.bytes ?? 0),
+                  })}
             </p>
             <p className="max-w-xl truncate font-mono text-xs text-faint">
               {progress?.current_path ?? ""}

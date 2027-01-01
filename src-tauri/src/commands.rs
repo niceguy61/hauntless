@@ -471,6 +471,7 @@ pub async fn space_scan(
     app: AppHandle,
     state: State<'_, AppState>,
     roots: Option<Vec<String>>,
+    fast: bool,
 ) -> Result<crate::space::SpaceReport, String> {
     let roots: Vec<PathBuf> = match roots {
         Some(r) if !r.is_empty() => r.into_iter().map(PathBuf::from).collect(),
@@ -482,15 +483,20 @@ pub async fn space_scan(
 
     let (map, report) = tauri::async_runtime::spawn_blocking(move || {
         let db = crate::space::db_path();
-        crate::space::scan(&roots, &exclusions, &flag, &db, |files, bytes, path| {
+        let note = |files: u64, bytes: u64, path: &str| {
             let _ = app.emit(
                 "space-progress",
                 serde_json::json!({ "files": files, "bytes": bytes, "current_path": path }),
             );
-        })
+        };
+        if fast {
+            crate::space::scan_drives(&roots, &exclusions, &flag, &db, note)
+        } else {
+            Ok(crate::space::scan(&roots, &exclusions, &flag, &db, note))
+        }
     })
     .await
-    .map_err(|e| e.to_string())?;
+    .map_err(|e| e.to_string())??;
     *state.space.lock().map_err(|e| e.to_string())? = map;
     Ok(report)
 }

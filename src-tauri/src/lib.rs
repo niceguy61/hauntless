@@ -13,6 +13,7 @@ mod history;
 mod install_guard;
 mod last_used;
 mod metrics;
+mod mft;
 mod models;
 mod origin;
 mod osv;
@@ -28,6 +29,12 @@ mod uninstall;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // 관리자 권한으로 드라이브를 읽는 도우미로 실행된 경우. 창을 띄우지 않고 끝낸다.
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|a| a == mft::HELPER_FLAG) {
+        mft::helper(&args[1..]);
+        return;
+    }
     let _ = dotenvy::dotenv();
     lang::set(&settings::load().language);
     tauri::Builder::default()

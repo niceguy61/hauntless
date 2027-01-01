@@ -84,7 +84,7 @@ pub fn launch(app: &InstalledApp) -> Result<(), String> {
             "This app's uninstaller could not be found. Try removing it from Apps in Windows Settings."
         )
     })?;
-    open(&exe, &args)
+    crate::shell::open("open", &exe, &args)
 }
 
 fn system32() -> PathBuf {
@@ -155,48 +155,6 @@ fn expand_env(s: &str) -> String {
         }
     }
     out + rest
-}
-
-/// Windows 설정처럼 실행한다. 관리자 권한이 필요하면 Windows가 직접 물어본다.
-#[cfg(windows)]
-fn open(exe: &Path, args: &str) -> Result<(), String> {
-    use std::ffi::OsStr;
-    use std::os::windows::ffi::OsStrExt;
-    #[link(name = "shell32")]
-    unsafe extern "system" {
-        fn ShellExecuteW(
-            window: isize,
-            verb: *const u16,
-            file: *const u16,
-            args: *const u16,
-            dir: *const u16,
-            show: i32,
-        ) -> isize;
-    }
-    const SW_SHOWNORMAL: i32 = 1;
-    const ACCESS_DENIED: isize = 5;
-    let wide = |s: &OsStr| s.encode_wide().chain([0]).collect::<Vec<u16>>();
-    let (verb, file, args) = (wide(OsStr::new("open")), wide(exe.as_os_str()), wide(OsStr::new(args)));
-    let dir = wide(exe.parent().unwrap_or(exe).as_os_str());
-    let code = unsafe {
-        ShellExecuteW(0, verb.as_ptr(), file.as_ptr(), args.as_ptr(), dir.as_ptr(), SW_SHOWNORMAL)
-    };
-    match code {
-        33.. => Ok(()),
-        ACCESS_DENIED => Err(msg!(
-            "관리자 권한을 허용하지 않아 제거를 시작하지 않았습니다.",
-            "Uninstall did not start because administrator access was not allowed."
-        )),
-        _ => Err(msg!(
-            "제거 프로그램을 실행하지 못했습니다 (코드 {code}).",
-            "Could not start the uninstaller (code {code})."
-        )),
-    }
-}
-
-#[cfg(not(windows))]
-fn open(_exe: &Path, _args: &str) -> Result<(), String> {
-    Err(msg!("Windows에서만 쓸 수 있습니다.", "Only available on Windows."))
 }
 
 /// 앱이 데이터를 두는 폴더들.

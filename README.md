@@ -37,7 +37,7 @@
 - **Finds duplicates:** groups files with exactly the same content and always keeps at least one copy.
 - **Uninstalls apps:** opens an app's own uninstaller, then shows the folders it left behind (Windows).
 - **Checks security:** finds known vulnerabilities, malicious packages and secrets written in plain text.
-- **Maps disk space:** shows the size of every folder and what grew since an earlier scan.
+- **Maps disk space:** shows the size of every folder and what grew since an earlier scan. On Windows, whole NTFS drives can use a faster scan that asks for administrator access.
 - **Tidies dev environments:** clears npm, pip, Cargo and other caches, build folders of projects you no longer touch, and unused Docker data.
 
 Every file it finds comes with a risk level and the reason it was flagged. By default, files you remove go to quarantine first, so you can restore them anytime.
@@ -185,6 +185,7 @@ src-tauri/src/
   origin.rs autofix.rs   traces origins, applies patches
   secrets.rs         finds exposed secrets
   space.rs           measures folders and compares scans
+  mft.rs             fast whole-drive scan (reads the NTFS file list)
   install_guard.rs   checks for malicious-package blockers
   duplicates.rs      finds files with identical content
   uninstall.rs       runs uninstallers and finds leftover folders

@@ -179,8 +179,9 @@ export const api = {
       }),
     ),
 
-  spaceScan: (roots: string[]) =>
-    invoke<SpaceReport>("space_scan", { roots: roots.length > 0 ? roots : null }),
+  /** fast: 드라이브 전체를 파일 목록으로 읽는다. Windows가 관리자 권한을 묻는다. */
+  spaceScan: (roots: string[], fast: boolean) =>
+    invoke<SpaceReport>("space_scan", { roots: roots.length > 0 ? roots : null, fast }),
   cancelSpaceScan: () => invoke<void>("cancel_space_scan"),
   spaceView: (path: string) => invoke<SpaceView>("space_view", { path }),
   spaceChanges: () => invoke<SpaceChange[]>("space_changes"),

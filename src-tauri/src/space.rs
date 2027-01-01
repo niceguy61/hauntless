@@ -82,6 +82,17 @@ pub struct SpaceChange {
     pub gone: bool,
 }
 
+impl Node {
+    /// 하위 폴더의 합계를 더하고 큰 순서로 늘어놓는다.
+    fn total(&mut self) {
+        self.big.sort_by(|a, b| b.1.cmp(&a.1));
+        self.big.truncate(FILES_PER_DIR);
+        self.dirs.sort_by(|a, b| b.size.cmp(&a.size).then_with(|| a.name.cmp(&b.name)));
+        self.size += self.dirs.iter().map(|d| d.size).sum::<u64>();
+        self.files += self.dirs.iter().map(|d| d.files).sum::<u64>();
+    }
+}
+
 struct Walk<'a, F: Fn(u64, u64, &str) + Sync> {
     cancel: &'a AtomicBool,
     excluded: crate::settings::ExclusionSet,
@@ -124,12 +135,8 @@ impl<F: Fn(u64, u64, &str) + Sync> Walk<'_, F> {
                 }
             }
         }
-        node.big.sort_by(|a, b| b.1.cmp(&a.1));
-        node.big.truncate(FILES_PER_DIR);
         node.dirs = subdirs.into_par_iter().map(|(p, n)| self.dir(&p, n)).collect();
-        node.dirs.sort_by(|a, b| b.size.cmp(&a.size).then_with(|| a.name.cmp(&b.name)));
-        node.size += node.dirs.iter().map(|d| d.size).sum::<u64>();
-        node.files += node.dirs.iter().map(|d| d.files).sum::<u64>();
+        node.total();
         node
     }
 }
@@ -177,14 +184,92 @@ pub fn scan<F: Fn(u64, u64, &str) + Sync>(
         let n = crate::scanner::pace::run(std::slice::from_ref(r), || {
             walk.dir(r, r.to_string_lossy().to_string())
         });
-        root.size += n.size;
-        root.files += n.files;
         root.dirs.push(n);
     }
-    root.dirs.sort_by(|a, b| b.size.cmp(&a.size));
+    root.total();
 
-    let cancelled = cancel.load(Ordering::Relaxed);
-    let mut map = SpaceMap { root, key: scope_key(&roots, exclusions), ..Default::default() };
+    let key = scope_key(&roots, exclusions);
+    finish(root, key, cancel.load(Ordering::Relaxed), walk.unreadable.into_inner(), start, db)
+}
+
+/// NTFS 드라이브 전체를 파일 목록으로 한 번에 잰다. 관리자 권한을 묻는다.
+pub fn scan_drives<F: Fn(u64, u64, &str) + Sync>(
+    roots: &[PathBuf],
+    exclusions: &[String],
+    cancel: &AtomicBool,
+    db: &Path,
+    on_progress: F,
+) -> Result<(SpaceMap, SpaceReport), String> {
+    let mut roots = crate::settings::dedupe_roots(roots);
+    roots.sort();
+    let drives: Option<Vec<char>> =
+        roots.iter().map(|r| crate::mft::drive_letter(&r.to_string_lossy())).collect();
+    let drives = drives.filter(|d| !d.is_empty()).ok_or_else(|| {
+        msg!("빠른 검사는 드라이브 전체에만 쓸 수 있습니다.", "Fast scan only works on whole drives.")
+    })?;
+    let start = Instant::now();
+    let tables = crate::mft::read_drives(&drives, cancel, |n| on_progress(n, 0, ""))?;
+    let cancelled = tables.is_none();
+    let mut root = Node::default();
+    for (path, table) in roots.iter().zip(tables.unwrap_or_default()) {
+        root.dirs.push(from_table(&table, path, exclusions));
+    }
+    root.total();
+    // 권한이 없어 못 열던 폴더까지 세므로 보통 검사와는 비교하지 않는다.
+    let key = format!("{}\nmft", scope_key(&roots, exclusions));
+    Ok(finish(root, key, cancelled, 0, start, db))
+}
+
+fn from_table(table: &crate::mft::Table, root: &Path, exclusions: &[String]) -> Node {
+    /// 손상된 드라이브에서 끝없이 내려가지 않게 한다.
+    const MAX_DEPTH: usize = 400;
+    struct Build<'a> {
+        table: &'a crate::mft::Table,
+        kids: Vec<Vec<u32>>,
+        excluded: crate::settings::ExclusionSet,
+    }
+    impl Build<'_> {
+        fn dir(&self, id: u32, path: &Path, name: String, depth: usize) -> Node {
+            let mut node = Node { name, ..Default::default() };
+            for kid in &self.kids[id as usize] {
+                let item = &self.table.items[*kid as usize];
+                if item.dir {
+                    let p = path.join(&*item.name);
+                    if depth < MAX_DEPTH && !self.excluded.contains(&p) {
+                        node.dirs.push(self.dir(*kid, &p, item.name.to_string(), depth + 1));
+                    }
+                } else {
+                    node.size += item.size;
+                    node.files += 1;
+                    if item.size >= MIN_FILE {
+                        node.big.push((item.name.to_string(), item.size));
+                    }
+                }
+            }
+            node.total();
+            node
+        }
+    }
+    let build = Build {
+        table,
+        kids: table.children(),
+        excluded: crate::settings::ExclusionSet::new(exclusions),
+    };
+    if build.kids.len() <= crate::mft::ROOT as usize {
+        return Node::default();
+    }
+    build.dir(crate::mft::ROOT, root, root.to_string_lossy().to_string(), 0)
+}
+
+fn finish(
+    root: Node,
+    key: String,
+    cancelled: bool,
+    unreadable: u64,
+    start: Instant,
+    db: &Path,
+) -> (SpaceMap, SpaceReport) {
+    let mut map = SpaceMap { root, key, ..Default::default() };
     let snapshots = snapshots(db, &map.key);
     // 중간에 멈춘 결과는 비교하면 모두 줄어든 것처럼 보이므로 비교도 기록도 하지 않는다.
     if !cancelled {
@@ -196,7 +281,7 @@ pub fn scan<F: Fn(u64, u64, &str) + Sync>(
     let report = SpaceReport {
         size: map.root.size,
         files: map.root.files,
-        unreadable: walk.unreadable.into_inner(),
+        unreadable,
         cancelled,
         duration_ms: start.elapsed().as_millis() as u64,
         snapshots: if cancelled { Vec::new() } else { snapshots },
@@ -476,6 +561,43 @@ mod tests {
         assert_eq!(map.view(&p("same")).unwrap().delta, Some(0));
         assert_eq!(map.view(&p("grow")).unwrap().delta, Some(40 * MB as i64));
         std::fs::remove_dir_all(b).unwrap();
+    }
+
+    fn same(a: &Node, b: &Node, path: &str) {
+        assert_eq!((&a.name, a.size, a.files), (&b.name, b.size, b.files), "{path}");
+        assert_eq!(a.big.iter().map(|f| f.1).collect::<Vec<_>>(), b.big.iter().map(|f| f.1).collect::<Vec<_>>(), "{path}");
+        assert_eq!(a.dirs.len(), b.dirs.len(), "{path}");
+        for (x, y) in a.dirs.iter().zip(&b.dirs) {
+            same(x, y, &format!("{path}/{}", x.name));
+        }
+    }
+
+    #[test]
+    fn file_table_becomes_folders() {
+        let t = crate::mft::tests::table(std::io::Cursor::new(crate::mft::tests::disk())).unwrap();
+        let n = from_table(&t, Path::new("X:"), &[]);
+        assert_eq!((n.size, n.files), (7 * MB + 5, 3));
+        let dirs: Vec<_> = n.dirs.iter().map(|d| (d.name.as_str(), d.size, d.files)).collect();
+        assert_eq!(dirs, [("다운로드", 5 * MB + 5, 2), ("sub", 2 * MB, 1)]); // i18n-ok
+        let sub = Path::new("X:").join("sub").to_string_lossy().to_string();
+        assert_eq!(from_table(&t, Path::new("X:"), &[sub]).size, 5 * MB + 5);
+    }
+
+    /// 실제 NTFS 이미지를 파일 목록으로 읽은 결과와 폴더를 하나씩 연 결과가 같은지 본다.
+    /// `MFT_IMAGE`는 이미지 파일, `MFT_MOUNT`는 그 이미지를 연결한 폴더.
+    #[test]
+    #[ignore]
+    fn real_image_matches_walk() {
+        let image = std::fs::File::open(std::env::var("MFT_IMAGE").unwrap()).unwrap();
+        let mount = PathBuf::from(std::env::var("MFT_MOUNT").unwrap());
+        let t = Instant::now();
+        let fast = from_table(&crate::mft::tests::table(image).unwrap(), &mount, &[]);
+        let fast_ms = t.elapsed().as_millis();
+        let db = temp().join("s.db");
+        let t = Instant::now();
+        let (slow, _) = run(&mount, &db, &[], false);
+        println!("{} files, mft {fast_ms} ms, walk {} ms", fast.files, t.elapsed().as_millis());
+        same(&fast, &slow.root.dirs[0], "");
     }
 
     #[test]
