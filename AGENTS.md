@@ -14,10 +14,11 @@ dev caches. React 19 + TypeScript + Tailwind CSS 4 + Vite 8 in `src/`, Rust (edi
 
 - Frontend dev server: `npm run dev`
 - Full desktop app: `npm run tauri dev`
-- **The check** (no test suite or linter exists — this is it): `npm run build`
+- **The check** (no linter and no frontend tests): `npm run build`
   (runs `check:i18n` → `tsc` → vite build)
 - Translation check alone: `npm run check:i18n`
 - Rust check: `cd src-tauri && cargo check`
+- Rust tests: `cd src-tauri && cargo test` (run after any `src-tauri/` change)
 - Signed release build: `npm run release` (procedure: `.claude/skills/release/SKILL.md`)
 
 ## Non-negotiables
