@@ -11,8 +11,6 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use sysinfo::{DiskKind, Disks};
 
-/// 종류를 알 수 없는 드라이브(USB, 네트워크 등)에서 쓰는 스레드 수.
-const UNKNOWN_THREADS: usize = 2;
 const MAX_THREADS: usize = 8;
 /// 드라이브 목록을 다시 읽는 간격. 새로 꽂은 드라이브도 곧 알아본다.
 const DISK_TTL: Duration = Duration::from_secs(60);
@@ -45,8 +43,8 @@ pub fn run<T: Send>(paths: &[PathBuf], work: impl FnOnce() -> T + Send) -> T {
 
 fn threads(speed: Speed, cores: usize) -> usize {
     match speed {
-        Speed::Hdd => 1,
-        Speed::Unknown => UNKNOWN_THREADS,
+        // 오래된 HDD는 종류를 알려 주지 않기도 하므로 모르는 드라이브도 HDD처럼 다룬다.
+        Speed::Hdd | Speed::Unknown => 1,
         Speed::Ssd => (cores / 2).clamp(1, MAX_THREADS),
     }
 }
@@ -124,7 +122,7 @@ mod tests {
 
     #[test]
     fn hdd_reads_one_at_a_time_and_ssd_uses_half_the_cores() {
-        assert_eq!(threads(Speed::Hdd, 32), 1);
+        assert_eq!([Speed::Hdd, Speed::Unknown].map(|s| threads(s, 32)), [1, 1]);
         assert_eq!([2, 8, 64].map(|c| threads(Speed::Ssd, c)), [1, 4, 8]);
 
         let (now, most) = (AtomicUsize::new(0), AtomicUsize::new(0));
