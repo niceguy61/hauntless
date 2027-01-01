@@ -20,6 +20,8 @@ pub struct DepScan {
     pub deps: Vec<Dependency>,
 }
 
+/// 매니페스트가 절대 없는 패키지 스토어·도구 캐시·시스템 폴더.
+/// 이름이 정확히 일치하면(대소문자 무시) 그 하위는 아예 내려가지 않는다.
 const SKIP_DIRS: &[&str] = &[
     "node_modules",
     ".git",
@@ -35,12 +37,19 @@ const SKIP_DIRS: &[&str] = &[
     ".nuxt",
     ".cache",
     ".turbo",
+    ".pnpm-store",
+    ".pnpm",
+    "hf-cache",
+    "uv-cache",
+    ".pytest_cache",
+    ".terraform",
     "vendor",
     "coverage",
     ".idea",
     ".gradle",
     "appdata",
     "windows",
+    "recovery",
     "program files",
     "program files (x86)",
     "$recycle.bin",
@@ -424,4 +433,43 @@ fn parse_packages_config(path: &Path) -> Vec<Dependency> {
         }
     }
     deps
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn skip_dirs_ignore_case_and_match_whole_name() {
+        assert!(is_skip_dir(".pnpm-store"));
+        assert!(is_skip_dir(".PNPM-Store"));
+        assert!(is_skip_dir(".pnpm"));
+        assert!(is_skip_dir("hf-cache"));
+        assert!(is_skip_dir("uv-cache"));
+        assert!(is_skip_dir(".pytest_cache"));
+        assert!(is_skip_dir("recovery"));
+        assert!(!is_skip_dir("src"));
+    }
+
+    #[test]
+    fn pnpm_store_is_not_scanned() {
+        let base = std::env::temp_dir().join(format!("hauntless-deps-{}", uuid::Uuid::new_v4()));
+        let lock = r#"{"packages":{"node_modules/foo":{"version":"1.0.0"}}}"#;
+        let proj = base.join("proj");
+        std::fs::create_dir_all(&proj).unwrap();
+        std::fs::write(proj.join("package-lock.json"), lock).unwrap();
+        let store = base.join(".pnpm-store").join("v11").join("files").join("ab");
+        std::fs::create_dir_all(&store).unwrap();
+        std::fs::write(store.join("package-lock.json"), lock).unwrap();
+
+        let scan = discover_and_parse(&[base.clone()], &[], 6);
+        assert_eq!(scan.manifests.len(), 1, "{:?}", scan.manifests);
+        assert!(
+            scan.manifests[0].replace('\\', "/").contains("proj/package-lock.json"),
+            "{:?}",
+            scan.manifests
+        );
+
+        std::fs::remove_dir_all(base).unwrap();
+    }
 }

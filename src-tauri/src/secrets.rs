@@ -16,8 +16,10 @@ const MAX_FINDINGS: usize = 2000;
 
 /// 내려받은 라이브러리나 도구 캐시. 화면 설명(`secret.skips`)과 함께 바꿀 것.
 const SKIP_DIRS: &[&str] = &[
-    "node_modules", ".git", "target", ".venv", "venv", "site-packages", "__pycache__", ".next",
-    ".nuxt", ".cache", ".turbo", ".gradle", ".terraform", "appdata", "$recycle.bin",
+    "node_modules", ".git", "target", "dist", "build", "out", "coverage", "vendor", ".idea",
+    ".venv", "venv", "site-packages", "__pycache__", ".next", ".nuxt", ".cache", ".turbo",
+    ".gradle", ".terraform", ".pytest_cache", ".pnpm-store", ".pnpm", "hf-cache", "uv-cache",
+    "appdata", "windows", "recovery", "program files", "program files (x86)", "$recycle.bin",
     "system volume information",
 ];
 
@@ -380,6 +382,27 @@ mod tests {
             .map(|f| (f.file.rsplit(['\\', '/']).next().unwrap(), f.tracked))
             .collect();
         assert_eq!(got, [(".env", Some(true)), (".env.local", Some(false))]);
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn pnpm_store_is_not_scanned() {
+        let base = std::env::temp_dir().join(format!("gb_secret_pnpm_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let line = "DB_PASSWORD=hunter2hunter2\n";
+        let store = base.join(".pnpm-store").join("v11").join("files").join("ab");
+        std::fs::create_dir_all(&store).unwrap();
+        std::fs::write(store.join(".env"), line).unwrap();
+        std::fs::write(base.join(".env"), line).unwrap();
+
+        let r = scan(&[base.clone()], &[], &AtomicBool::new(false), |_, _, _| {});
+        let env_files = r
+            .findings
+            .iter()
+            .filter(|f| f.file.rsplit(['\\', '/']).next() == Some(".env"))
+            .count();
+        // 스토어 안의 .env는 건너뛰고 루트의 .env만 검사한다.
+        assert_eq!(env_files, 1, "{:?}", r.findings);
         let _ = std::fs::remove_dir_all(&base);
     }
 }

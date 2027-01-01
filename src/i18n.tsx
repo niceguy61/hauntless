@@ -190,7 +190,7 @@ const ko: Dict = {
   "secret.desc":
     "파일에 그대로 적힌 API 키, 토큰, 비밀번호를 찾습니다. 이 PC 안에서만 처리하고 값은 가려서 보여줍니다.",
   "secret.skips":
-    "라이브러리와 캐시 폴더(node_modules, .git, target, venv, .terraform, AppData 등), 2MB 넘는 파일, 이미지·압축 같은 바이너리, 지난 Git 기록은 검사하지 않습니다.",
+    "라이브러리와 캐시 폴더(node_modules, .pnpm-store, .git, target, venv, .terraform, AppData 등), 2MB 넘는 파일, 이미지·압축 같은 바이너리, 지난 Git 기록은 검사하지 않습니다.",
   "secret.progress": "{n}개 파일 확인, {f}건 발견",
   "secret.summary": "{files}개 파일에서 {n}건 발견 ({s}초)",
   "secret.cancelled": "중간에 멈춰서 일부 파일만 검사한 결과입니다.",
@@ -550,7 +550,7 @@ const en: Dict = {
   "secret.desc":
     "Finds API keys, tokens and passwords written in files. Everything stays on this PC and values are masked.",
   "secret.skips":
-    "Not checked: library and cache folders (node_modules, .git, target, venv, .terraform, AppData, etc.), files over 2 MB, binaries such as images and archives, and past Git history.",
+    "Not checked: library and cache folders (node_modules, .pnpm-store, .git, target, venv, .terraform, AppData, etc.), files over 2 MB, binaries such as images and archives, and past Git history.",
   "secret.progress": "{n} {n|file|files} checked, {f} found",
   "secret.summary": "{n} found in {files} {files|file|files} ({s}s)",
   "secret.cancelled": "Stopped early, so only some files were checked.",
