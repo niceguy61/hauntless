@@ -10,6 +10,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ChartPie,
   PackageX,
+  Copy,
   Radar,
   Archive,
   Ghost,
@@ -56,6 +57,7 @@ import { ThreatsDialog } from "./components/ThreatsDialog";
 import { CvePanel } from "./components/CvePanel";
 import { SecretPanel } from "./components/SecretPanel";
 import { AppsPanel } from "./components/AppsPanel";
+import { DuplicatePanel } from "./components/DuplicatePanel";
 import { SpacePanel } from "./components/SpacePanel";
 import { DevPanel } from "./components/DevPanel";
 import { DashboardPanel } from "./components/DashboardPanel";
@@ -63,7 +65,7 @@ import { UpdateBanner } from "./components/UpdateBanner";
 import { CommandPalette, type Command } from "./components/CommandPalette";
 import { I18nContext, translate, useI18n, type Lang } from "./i18n";
 
-type View = "dashboard" | "scan" | "space" | "apps" | "quarantine" | "cve" | "secrets" | "dev" | "settings";
+type View = "dashboard" | "scan" | "space" | "duplicates" | "apps" | "quarantine" | "cve" | "secrets" | "dev" | "settings";
 type Stage = "idle" | "scanning" | "review" | "result";
 type Filter = "all" | RiskLevel;
 type SortKey = "risk" | "size" | "name";
@@ -320,6 +322,7 @@ export default function App() {
     { id: "dash", label: t("nav.dashboard"), icon: <LayoutDashboard size={16} />, run: () => setView("dashboard") },
     { id: "scan", label: t("nav.scan"), icon: <Radar size={16} />, run: () => setView("scan") },
     { id: "space", label: t("nav.space"), icon: <ChartPie size={16} />, run: () => setView("space") },
+    { id: "duplicates", label: t("nav.duplicates"), icon: <Copy size={16} />, run: () => setView("duplicates") },
     { id: "apps", label: t("nav.apps"), icon: <PackageX size={16} />, run: () => setView("apps") },
     { id: "quar", label: t("nav.quarantine"), icon: <Archive size={16} />, run: () => { setView("quarantine"); loadQuarantine(); } },
     { id: "cve", label: t("nav.cve"), icon: <ShieldAlert size={16} />, run: () => setView("cve") },
@@ -391,6 +394,18 @@ export default function App() {
             selectedRoots={selectedRoots}
             exclusions={appSettings?.exclusions ?? []}
             onRootsChange={onSetRoots}
+          />
+        ) : view === "duplicates" ? (
+          <DuplicatePanel
+            drives={drives}
+            selectedRoots={selectedRoots}
+            exclusions={appSettings?.exclusions ?? []}
+            onRootsChange={onSetRoots}
+            onQuarantineChange={loadQuarantine}
+            onOpenQuarantine={() => {
+              setView("quarantine");
+              loadQuarantine();
+            }}
           />
         ) : view === "apps" ? (
           <AppsPanel
@@ -660,6 +675,7 @@ function Sidebar({
     { key: "dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
     { key: "scan", label: t("nav.scan"), icon: Radar },
     { key: "space", label: t("nav.space"), icon: ChartPie },
+    { key: "duplicates", label: t("nav.duplicates"), icon: Copy },
     { key: "apps", label: t("nav.apps"), icon: PackageX },
     { key: "quarantine", label: t("nav.quarantine"), icon: Archive },
     { key: "cve", label: t("nav.cve"), icon: ShieldAlert },
@@ -689,7 +705,7 @@ function Sidebar({
         <Ghost size={18} /> {t("nav.exorcise")}
       </button>
 
-      <nav className="mt-6 space-y-1">
+      <nav className="my-4 min-h-0 flex-1 space-y-0.5 overflow-y-auto">
         {items.map((it) => {
           const active = view === it.key;
           const Icon = it.icon;
@@ -697,7 +713,7 @@ function Sidebar({
             <button
               key={it.key}
               onClick={() => onChange(it.key)}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-colors ${
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
                 active
                   ? "bg-panel2 text-ink"
                   : "text-muted hover:bg-panel/60 hover:text-ink"
@@ -715,7 +731,7 @@ function Sidebar({
         })}
       </nav>
 
-      <div className="mt-auto rounded-2xl border border-line bg-panel/60 p-3">
+      <div className="rounded-2xl border border-line bg-panel/60 p-3">
         <p className="text-xs font-semibold uppercase tracking-wider text-faint">
           {t("nav.profile")}
         </p>

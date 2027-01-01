@@ -20,6 +20,8 @@ pub struct AppState {
     /// 제거를 시작한 앱. 제거한 뒤에는 목록에서 사라지므로 미리 읽어 둔다.
     pub removing: Arc<Mutex<Option<InstalledApp>>>,
     pub leftovers: Arc<Mutex<HashMap<String, Ghost>>>,
+    pub duplicates: Arc<Mutex<Vec<crate::duplicates::Group>>>,
+    pub duplicate_cancel: Arc<Mutex<Arc<AtomicBool>>>,
     pub space: Arc<Mutex<crate::space::SpaceMap>>,
     pub space_cancel: Arc<Mutex<Arc<AtomicBool>>>,
     pub cve_cancel: Arc<Mutex<Arc<AtomicBool>>>,
@@ -33,7 +35,13 @@ impl AppState {
         if let Some(flag) = self.cancel.lock().ok().and_then(|s| s.clone()) {
             flag.store(true, Ordering::Relaxed);
         }
-        for slot in [&self.secret_cancel, &self.project_cancel, &self.space_cancel, &self.cve_cancel] {
+        for slot in [
+            &self.secret_cancel,
+            &self.project_cancel,
+            &self.space_cancel,
+            &self.cve_cancel,
+            &self.duplicate_cancel,
+        ] {
             stop(slot);
         }
         if let Some(h) = self.cve_abort.lock().ok().and_then(|mut s| s.take()) {
@@ -587,6 +595,100 @@ pub async fn delete_projects(
         );
     }
     Ok(report)
+}
+
+#[tauri::command]
+pub async fn duplicate_scan(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    roots: Option<Vec<String>>,
+) -> Result<crate::duplicates::DuplicateReport, String> {
+    let roots: Vec<PathBuf> = match roots {
+        Some(r) if !r.is_empty() => r.into_iter().map(PathBuf::from).collect(),
+        _ => vec![resolve_profile(None)],
+    };
+    crate::settings::check_roots(&roots)?;
+    let exclusions = crate::settings::load().exclusions;
+    let flag = begin(&state.duplicate_cancel)?;
+    let report = tauri::async_runtime::spawn_blocking(move || {
+        let programs = crate::duplicates::program_folders();
+        crate::duplicates::scan(&roots, &exclusions, &programs, &flag, |p| {
+            let _ = app.emit("duplicate-progress", p);
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    *state.duplicates.lock().map_err(|e| e.to_string())? = report.groups.clone();
+    Ok(report)
+}
+
+/// 검사와, 옮기기 전에 내용을 다시 비교하는 일을 멈춘다.
+#[tauri::command]
+pub fn cancel_duplicate_scan(state: State<'_, AppState>) {
+    stop(&state.duplicate_cancel);
+}
+
+/// 중복 파일은 되돌릴 수 있게 격리함으로만 옮긴다. 비교하는 중에 멈추면 아무것도 옮기지 않고 None.
+#[tauri::command]
+pub async fn delete_duplicates(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+) -> Result<Option<DeleteReport>, String> {
+    let groups = state.duplicates.lock().map_err(|e| e.to_string())?.clone();
+    let ids: std::collections::HashSet<String> = ids.into_iter().collect();
+    let total: u64 =
+        groups.iter().flat_map(|g| &g.files).filter(|f| ids.contains(&f.id)).map(|f| f.size).sum();
+    if total == 0 {
+        return Err(msg!("선택된 항목이 없습니다.", "Nothing is selected."));
+    }
+    let flag = begin(&state.duplicate_cancel)?;
+    let report = tauri::async_runtime::spawn_blocking(move || {
+        let done = std::sync::atomic::AtomicU64::new(0);
+        let (ok, kept) = crate::duplicates::split_removable(&groups, &ids, &flag, |n, path| {
+            let bytes = done.fetch_add(n, Ordering::Relaxed) + n;
+            let every = crate::duplicates::REPORT_EVERY;
+            if bytes / every == (bytes - n) / every {
+                return;
+            }
+            let _ = app.emit(
+                "duplicate-progress",
+                crate::duplicates::Progress { files: 0, bytes, total, current_path: path.into() },
+            );
+        })?;
+        let mut report = safety::process(&ok, &Uuid::new_v4().to_string(), true);
+        report.failed += kept.len() as u64;
+        report.items.extend(kept.into_iter().map(|g| crate::models::DeleteOutcome {
+            id: g.id,
+            path: g.path,
+            size: g.size,
+            ok: false,
+            message: msg!(
+                "남길 파일이 없거나 내용이 달라져 옮기지 않았습니다.",
+                "Not moved because no identical copy would remain."
+            ),
+        }));
+        safety::audit_log(&report);
+        Some(report)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let Some(report) = report else { return Ok(None) };
+
+    let gone: Vec<&str> = report.items.iter().filter(|i| i.ok).map(|i| i.id.as_str()).collect();
+    if let Ok(mut groups) = state.duplicates.lock() {
+        for g in groups.iter_mut() {
+            g.files.retain(|f| !gone.contains(&f.id.as_str()));
+        }
+    }
+    if !gone.is_empty() {
+        crate::history::record(
+            "ghost_cleanup",
+            &crate::history::duplicate_cleanup(gone.len()),
+            report.reclaimed,
+        );
+    }
+    Ok(Some(report))
 }
 
 #[tauri::command]

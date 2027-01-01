@@ -8,7 +8,8 @@ export type GhostKind =
   | "windows_old"
   | "old_download"
   | "project_artifact"
-  | "app_leftover";
+  | "app_leftover"
+  | "duplicate_file";
 
 export type RiskLevel = "safe" | "caution" | "danger";
 
@@ -90,6 +91,23 @@ export interface ProjectReport {
   items: ProjectArtifact[];
   cancelled: boolean;
   duration_ms: number;
+}
+
+export interface DuplicateReport {
+  groups: { size: number; files: Ghost[] }[];
+  /** 너무 많아 싣지 않은 묶음 수. */
+  hidden: number;
+  unreadable: number;
+  cancelled: boolean;
+  duration_ms: number;
+}
+
+export interface DuplicateProgress {
+  files: number;
+  bytes: number;
+  /** 내용을 읽기 시작하기 전에는 0. */
+  total: number;
+  current_path: string;
 }
 
 export interface AppEntry {

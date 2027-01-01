@@ -8,6 +8,7 @@ mod defender;
 mod deps;
 mod dev_env;
 mod docker;
+mod duplicates;
 mod history;
 mod last_used;
 mod metrics;
@@ -78,6 +79,9 @@ pub fn run() {
             commands::project_scan,
             commands::cancel_project_scan,
             commands::delete_projects,
+            commands::duplicate_scan,
+            commands::cancel_duplicate_scan,
+            commands::delete_duplicates,
             commands::app_list,
             commands::app_uninstall,
             commands::app_installed,

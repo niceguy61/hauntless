@@ -14,6 +14,8 @@ import type {
   DockerStatus,
   DriveInfo,
   DfEntry,
+  DuplicateProgress,
+  DuplicateReport,
   FixReport,
   HistoryEvent,
   Leftovers,
@@ -189,6 +191,13 @@ export const api = {
   deleteProjects: (ids: string[], permanent: boolean) =>
     changes(invoke<DeleteReport>("delete_projects", { ids, permanent })),
 
+  duplicateScan: (roots: string[]) =>
+    invoke<DuplicateReport>("duplicate_scan", { roots: roots.length > 0 ? roots : null }),
+  cancelDuplicateScan: () => invoke<void>("cancel_duplicate_scan"),
+  /** 비교하는 중에 멈추면 아무것도 옮기지 않고 null. */
+  deleteDuplicates: (ids: string[]) =>
+    changes(invoke<DeleteReport | null>("delete_duplicates", { ids })),
+
   appList: () => invoke<AppList>("app_list"),
   appUninstall: (id: string) => changes(invoke<void>("app_uninstall", { id })),
   appInstalled: (id: string) => invoke<boolean>("app_installed", { id }),
@@ -243,6 +252,10 @@ export function onProjectProgress(cb: (p: SecretProgress) => void) {
 
 export function onSpaceProgress(cb: (p: SpaceProgress) => void) {
   return listen<SpaceProgress>("space-progress", (e) => cb(e.payload));
+}
+
+export function onDuplicateProgress(cb: (p: DuplicateProgress) => void) {
+  return listen<DuplicateProgress>("duplicate-progress", (e) => cb(e.payload));
 }
 
 export function formatBytes(bytes: number, digits = 1): string {

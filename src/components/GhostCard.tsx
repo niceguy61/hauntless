@@ -7,6 +7,7 @@ import {
   Timer,
   History,
   FolderOpen,
+  Copy,
   ExternalLink,
   AlertTriangle,
   Sparkles,
@@ -30,6 +31,7 @@ const ICONS: Record<GhostKind, typeof FileArchive> = {
   old_download: FileArchive,
   project_artifact: FolderOpen,
   app_leftover: FolderOpen,
+  duplicate_file: Copy,
 };
 
 export function GhostCard({

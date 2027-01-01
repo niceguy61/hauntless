@@ -13,6 +13,7 @@ pub enum GhostKind {
     OldDownload,
     ProjectArtifact,
     AppLeftover,
+    DuplicateFile,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]

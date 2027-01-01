@@ -145,6 +145,7 @@ fn kind_label(kind: &GhostKind, en: bool) -> &'static str {
         GhostKind::WindowsOld => ("Windows.old 백업", "Windows.old backup"),
         GhostKind::OldDownload => ("오래된 다운로드", "old download"),
         GhostKind::ProjectArtifact => ("프로젝트 빌드 폴더", "project build folder"),
+        GhostKind::DuplicateFile => ("중복 파일", "duplicate file"),
         GhostKind::AppLeftover => ("제거한 앱의 남은 폴더", "leftover folder of an uninstalled app"),
     };
     if en { english } else { ko }

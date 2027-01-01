@@ -86,6 +86,10 @@ pub fn leftover_cleanup(count: usize) -> String {
     format!("남은 폴더 {count}개 격리") // i18n-ok
 }
 
+pub fn duplicate_cleanup(count: usize) -> String {
+    format!("중복 파일 {count}개 격리") // i18n-ok
+}
+
 pub fn cache_cleanup(id: &str) -> String {
     format!("캐시 정리: {id}") // i18n-ok
 }
@@ -122,6 +126,11 @@ fn to_english(s: &str) -> Option<String> {
         let folders = if n == "1" { "leftover folder" } else { "leftover folders" };
         return Some(format!("Quarantined {n} {folders}"));
     }
+    if let Some(rest) = s.strip_prefix("중복 파일 ") { // i18n-ok
+        let n = rest.strip_suffix("개 격리")?; // i18n-ok
+        let files = if n == "1" { "duplicate file" } else { "duplicate files" };
+        return Some(format!("Quarantined {n} {files}"));
+    }
     if let Some(id) = s.strip_prefix("캐시 정리: ") { // i18n-ok
         return Some(format!("Cleaned cache: {id}"));
     }
@@ -140,6 +149,7 @@ mod tests {
         assert_eq!(en(ghost_cleanup(3, false)), "Permanently deleted 3 ghosts");
         assert_eq!(en(project_cleanup(2, true)), "Quarantined 2 build folders");
         assert_eq!(en(leftover_cleanup(1)), "Quarantined 1 leftover folder");
+        assert_eq!(en(duplicate_cleanup(2)), "Quarantined 2 duplicate files");
         assert_eq!(en(cache_cleanup("npm-cache")), "Cleaned cache: npm-cache");
         assert_eq!(en(docker_prune("images")), "Docker cleanup: images");
         assert_eq!(en("lodash → 4.17.21".into()), "lodash → 4.17.21");

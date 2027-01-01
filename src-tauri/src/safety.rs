@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 /// 격리함과 다른 드라이브에 있는 빌드 폴더를 옮겨 두는 곳. 각 드라이브의 최상위에 만든다.
 pub const VOLUME_QUARANTINE: &str = ".hauntless-quarantine";
 /// 통째로 이름만 바꿔 옮기고, 되돌릴 때 덮어쓰지 않는 종류. `ManifestEntry::kind`에 적히는 이름이다.
-const WHOLE_KINDS: &[&str] = &["ProjectArtifact", "AppLeftover"];
+const WHOLE_KINDS: &[&str] = &["ProjectArtifact", "AppLeftover", "DuplicateFile"];
 
 const PROTECTED_PREFIXES: &[&str] = &[
     r"c:\windows",
@@ -108,7 +108,7 @@ fn volume_root(path: &Path) -> Option<PathBuf> {
 }
 
 /// 빌드 폴더는 파일이 수만 개라 복사하지 않고 이름만 바꿔 옮긴다.
-/// 앱이 남긴 폴더도 같다. 사용 중인 파일이 있으면 일부만 지우지 않고 그대로 실패한다.
+/// 앱이 남긴 폴더와 중복 파일도 같다. 사용 중인 파일이 있으면 일부만 지우지 않고 그대로 실패한다.
 /// 격리함(`dst`)이 다른 드라이브에 있으면 같은 드라이브의 격리 폴더로 옮기고 그 위치를 돌려준다.
 fn quarantine_whole(
     src: &Path,
@@ -248,7 +248,10 @@ pub fn process(
                 .map(|s| s.to_string_lossy().to_string())
                 .unwrap_or_else(|| format!("item_{i}"));
             let dst = qdir.join(format!("{i:04}_{file_name}"));
-            let whole = matches!(ghost.kind, GhostKind::ProjectArtifact | GhostKind::AppLeftover);
+            let whole = matches!(
+                ghost.kind,
+                GhostKind::ProjectArtifact | GhostKind::AppLeftover | GhostKind::DuplicateFile
+            );
             let moved = if whole {
                 quarantine_whole(&src, &dst, scan_id, volume_root(&src))
             } else {
@@ -491,7 +494,7 @@ mod tests {
 
     #[test]
     fn project_kind_matches_manifest() {
-        for kind in [GhostKind::ProjectArtifact, GhostKind::AppLeftover] {
+        for kind in [GhostKind::ProjectArtifact, GhostKind::AppLeftover, GhostKind::DuplicateFile] {
             assert!(WHOLE_KINDS.contains(&format!("{kind:?}").as_str()));
         }
     }
