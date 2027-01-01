@@ -98,11 +98,14 @@ Windows 사용자 프로필에는 앱을 지운 뒤에도 찌꺼기가 쌓인다
 
 ## 설치
 
-**[Releases](../../releases)** 에서 MSI를 받아 설치:
+**[Releases](../../releases)** 에서 설치 파일을 받아 실행 (관리자 권한 불필요):
 
 ```
-GhostBuster_0.1.5_x64_ko-KR.msi
+GhostBuster_0.1.6_x64-setup.exe
 ```
+
+v0.1.6부터는 새 버전이 나오면 앱이 알려주고 그 자리에서 업데이트합니다. v0.1.5 이하(MSI)에서는
+한 번만 직접 설치해야 합니다.
 
 ## 빌드
 
@@ -110,8 +113,20 @@ GhostBuster_0.1.5_x64_ko-KR.msi
 # 요구사항: Node 22+, Rust(stable-msvc), MSVC 빌드툴, WebView2
 npm install
 npm run tauri dev      # 개발 실행
-npm run tauri build    # MSI 패키징 (target/release/bundle/msi)
+npm run tauri build    # 설치 파일 패키징 (target/release/bundle/nsis)
 ```
+
+### 릴리스
+
+```powershell
+aws sso login --profile sso
+$env:AWS_PROFILE = "sso"
+npm run release                                  # 서명된 설치 파일과 latest.json 생성
+npm run release -- --publish --notes notes.md    # 위 빌드 후 GitHub 릴리스 공개
+```
+
+업데이터 서명 키는 AWS Parameter Store(`/ghostbuster/updater/*`)에서 읽습니다. 모든 공개 릴리스에는
+`latest.json`이 있어야 합니다. 빠지면 설치된 앱이 업데이트를 찾지 못합니다.
 
 ### AI 해설 (선택) — `.env`
 

@@ -1,6 +1,6 @@
 [package]
 name = "window_cleaner"
-version = "0.1.5"
+version = "0.1.6"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2024"
@@ -34,6 +34,7 @@ futures-util = "0.3"
 sysinfo = "0.33"
 regex = "1"
 rusqlite = { version = "0.32", features = ["bundled"] }
+tauri-plugin-updater = "2"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"

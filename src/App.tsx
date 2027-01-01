@@ -39,6 +39,7 @@ import type {
   ThreatResult,
 } from "./types";
 import { api, formatBytes, onScanProgress } from "./lib/api";
+import { useUpdater } from "./lib/updater";
 import { matchGhost } from "./lib/search";
 import { GhostMark } from "./components/GhostMark";
 import { GhostCard } from "./components/GhostCard";
@@ -53,6 +54,7 @@ import { CvePanel } from "./components/CvePanel";
 import { SecretPanel } from "./components/SecretPanel";
 import { DevPanel } from "./components/DevPanel";
 import { DashboardPanel } from "./components/DashboardPanel";
+import { UpdateBanner } from "./components/UpdateBanner";
 import { CommandPalette, type Command } from "./components/CommandPalette";
 import { I18nContext, translate, useI18n, type Lang } from "./i18n";
 
@@ -91,6 +93,7 @@ export default function App() {
   const [threatError, setThreatError] = useState<string | null>(null);
   const [defenderOk, setDefenderOk] = useState(false);
 
+  const updater = useUpdater();
   const scanRef = useRef(false);
 
   const loadSettings = useCallback(() => {
@@ -343,6 +346,7 @@ export default function App() {
       />
 
       <main className="relative flex min-w-0 flex-1 flex-col">
+        <UpdateBanner updater={updater} />
         {view === "dashboard" ? (
           <DashboardPanel
             onNavigate={(v) => setView(v as View)}
@@ -383,6 +387,7 @@ export default function App() {
         ) : view === "settings" ? (
           <SettingsPanel
             settings={appSettings}
+            updater={updater}
             drives={drives}
             onAddExclusion={onAddExclusion}
             onRemoveExclusion={onRemoveExclusion}

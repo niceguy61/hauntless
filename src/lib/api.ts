@@ -25,6 +25,27 @@ import type {
   WslDistro,
 } from "../types";
 
+let changing = 0;
+const idleWaiters: (() => void)[] = [];
+
+/** 파일이나 시스템을 바꾸는 호출을 세어, 끝나기 전에 업데이트가 앱을 종료하지 않게 한다. */
+async function changes<T>(call: Promise<T>): Promise<T> {
+  changing += 1;
+  try {
+    return await call;
+  } finally {
+    changing -= 1;
+    if (changing === 0) idleWaiters.splice(0).forEach((done) => done());
+  }
+}
+
+/** 진행 중인 변경 작업이 없을 때까지 기다린다. */
+export function whenIdle(): Promise<void> {
+  return changing === 0
+    ? Promise.resolve()
+    : new Promise((done) => idleWaiters.push(done));
+}
+
 export const api = {
   getProfile: () => invoke<string>("get_profile"),
 
@@ -44,15 +65,15 @@ export const api = {
   cancelScan: () => invoke<void>("cancel_scan"),
 
   deleteGhosts: (ids: string[], permanent: boolean) =>
-    invoke<DeleteReport>("delete_ghosts", { ids, permanent }),
+    changes(invoke<DeleteReport>("delete_ghosts", { ids, permanent })),
 
   listQuarantine: () => invoke<QuarantineEntry[]>("list_quarantine"),
 
   restoreQuarantine: (scanId: string) =>
-    invoke<number>("restore_quarantine", { scanId }),
+    changes(invoke<number>("restore_quarantine", { scanId })),
 
   purgeQuarantine: (scanId: string) =>
-    invoke<void>("purge_quarantine", { scanId }),
+    changes(invoke<void>("purge_quarantine", { scanId })),
 
   reveal: (path: string) => invoke<void>("reveal", { path }),
 
@@ -134,24 +155,26 @@ export const api = {
     apply: boolean,
     lang: string,
   ) =>
-    invoke<FixReport>("autofix", {
-      manifest,
-      ecosystem,
-      package: pkg,
-      fixed,
-      parent,
-      apply,
-      lang,
-    }),
+    changes(
+      invoke<FixReport>("autofix", {
+        manifest,
+        ecosystem,
+        package: pkg,
+        fixed,
+        parent,
+        apply,
+        lang,
+      }),
+    ),
 
   devenvScan: () => invoke<DevEnvScan>("devenv_scan"),
-  devenvClean: (id: string) => invoke<string>("devenv_clean", { id }),
+  devenvClean: (id: string) => changes(invoke<string>("devenv_clean", { id })),
   toolchains: () => invoke<ToolInfo[]>("toolchains"),
 
   dockerStatus: () => invoke<DockerStatus>("docker_status"),
   dockerDf: () => invoke<DfEntry[]>("docker_df"),
   dockerStart: () => invoke<DockerStatus>("docker_start"),
-  dockerPrune: (scope: string) => invoke<string>("docker_prune", { scope }),
+  dockerPrune: (scope: string) => changes(invoke<string>("docker_prune", { scope })),
   dockerImages: () => invoke<DockerImage[]>("docker_images"),
   dockerScout: (image: string) => invoke<ScoutResult>("docker_scout", { image }),
   wslStatus: () => invoke<WslDistro[]>("wsl_status"),

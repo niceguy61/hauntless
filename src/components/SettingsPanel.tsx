@@ -11,15 +11,19 @@ import {
   Eye,
   EyeOff,
   ExternalLink,
+  Download,
 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { DriveInfo, Settings } from "../types";
 import { pickFolder } from "../lib/api";
 import { useI18n } from "../i18n";
+import type { UpdaterState } from "../lib/updater";
 import { ScopePicker } from "./ScopePicker";
+import { updateStatus } from "./UpdateBanner";
 
 export function SettingsPanel({
   settings,
+  updater,
   drives,
   onAddExclusion,
   onRemoveExclusion,
@@ -29,6 +33,7 @@ export function SettingsPanel({
   onSetLlm,
 }: {
   settings: Settings | null;
+  updater: UpdaterState;
   drives: DriveInfo[];
   onAddExclusion: (path: string) => void;
   onRemoveExclusion: (path: string) => void;
@@ -226,6 +231,32 @@ export function SettingsPanel({
           </button>
         </div>
         <p className="mt-2 text-xs text-faint">{t("set.ai.note")}</p>
+      </Section>
+
+      <Section icon={<Download size={16} />} title={t("update.title")}>
+        <div className="flex items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-ink">
+              {t("update.current", { version: updater.current })}
+            </p>
+            {updateStatus(updater, t) && (
+              <p className="mt-1 break-words text-xs text-muted">
+                {updateStatus(updater, t)}
+              </p>
+            )}
+          </div>
+          <button
+            onClick={() =>
+              void (updater.update ? updater.install() : updater.checkNow())
+            }
+            disabled={["checking", "downloading", "installing"].includes(
+              updater.stage,
+            )}
+            className="shrink-0 rounded-lg border border-line bg-panel px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-panel2 disabled:opacity-50"
+          >
+            {t(updater.update ? "update.install" : "update.check")}
+          </button>
+        </div>
       </Section>
     </div>
   );
