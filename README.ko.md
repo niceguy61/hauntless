@@ -62,7 +62,7 @@ Hauntless의 이전 이름이 GhostBuster입니다.
 
 ### macOS (초기 버전)
 
-1. [v0.2.0 릴리스](https://github.com/niceguy61/hauntless/releases/tag/v0.2.0)에서 `Hauntless_0.2.0_universal.dmg`를 받습니다. v0.3.0의 macOS 설치 파일은 아직 없습니다. Intel과 Apple Silicon Mac에서 함께 쓰는 파일입니다.
+1. [v0.3.0 릴리스](https://github.com/niceguy61/hauntless/releases/tag/v0.3.0)에서 `Hauntless_0.3.0_universal.dmg`를 받습니다. Intel과 Apple Silicon Mac에서 함께 쓰는 파일입니다.
 2. 파일을 열고 Hauntless를 응용 프로그램 폴더로 옮깁니다.
 3. Apple의 공증을 받지 않은 앱이라 처음 열 때 macOS가 막습니다. 한 번 열어 본 뒤 **시스템 설정 > 개인정보 보호 및 보안**에서 **그래도 열기**를 누르세요. ([Apple 안내](https://support.apple.com/ko-kr/102445))
 
@@ -131,7 +131,7 @@ Hauntless의 이전 이름이 GhostBuster입니다.
 
 ## AI 연결
 
-설정 → AI 연결에서 세 가지 중 하나를 고릅니다. Windows v0.3.0부터 쓸 수 있습니다.
+설정 → AI 연결에서 세 가지 중 하나를 고릅니다. v0.3.0부터 쓸 수 있습니다.
 
 | 방식 | 필요한 것 | 요금 |
 |---|---|---|
@@ -141,7 +141,7 @@ Hauntless의 이전 이름이 GhostBuster입니다.
 
 - 구독 방식은 설치된 CLI를 그대로 실행합니다. 로그인은 각 CLI에서 직접 하며, Hauntless는 로그인 정보를 읽거나 저장하지 않습니다.
 - 파일 이름에 섞인 지시문에 속지 않도록, CLI의 파일 접근과 명령 실행 기능을 끄고 빈 폴더에서 실행합니다.
-- API 키는 설정 파일이 아니라 Windows 자격 증명 관리자에 보관합니다.
+- API 키는 설정 파일이 아니라 Windows 자격 증명 관리자나 macOS 키체인에 보관합니다.
 - Hauntless는 Anthropic, OpenAI, xAI와 관련이 없는 별개의 앱입니다. 각 서비스의 약관과 사용 한도가 적용됩니다.
 
 ## 외부로 보내는 정보

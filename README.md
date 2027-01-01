@@ -62,7 +62,7 @@ GhostBuster is the former name of Hauntless.
 
 ### macOS (early version)
 
-1. Download `Hauntless_0.2.0_universal.dmg` from the [v0.2.0 release](https://github.com/niceguy61/hauntless/releases/tag/v0.2.0). There is no macOS build of v0.3.0 yet. The same file works on Intel and Apple Silicon Macs.
+1. Download `Hauntless_0.3.0_universal.dmg` from the [v0.3.0 release](https://github.com/niceguy61/hauntless/releases/tag/v0.3.0). The same file works on Intel and Apple Silicon Macs.
 2. Open it and move Hauntless to the Applications folder.
 3. The app isn't notarized by Apple, so macOS blocks the first launch. Try to open it once, then go to **System Settings > Privacy & Security** and click **Open Anyway**. ([Apple's guide](https://support.apple.com/en-us/102445))
 
@@ -131,7 +131,7 @@ Finds API keys, tokens and passwords written in plain text in `.env` files, sour
 
 ## AI connection
 
-Choose one of three options in Settings → AI connection. Available on Windows from v0.3.0.
+Choose one of three options in Settings → AI connection. Available from v0.3.0.
 
 | Option | What you need | Cost |
 |---|---|---|
@@ -141,7 +141,7 @@ Choose one of three options in Settings → AI connection. Available on Windows 
 
 - The subscription option runs the CLI you already have. You sign in through the CLI itself, and Hauntless never reads or stores your login.
 - So that instructions hidden in file names can't trick it, the CLI runs in an empty folder with file access and command execution turned off.
-- API keys are kept in Windows Credential Manager, not in the settings file.
+- API keys are kept in Windows Credential Manager or the macOS Keychain, not in the settings file.
 - Hauntless is a separate app and isn't affiliated with Anthropic, OpenAI or xAI. Each service's own terms and usage limits apply.
 
 ## What leaves your PC
