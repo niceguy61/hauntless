@@ -309,6 +309,13 @@ pub async fn toolchains() -> Vec<crate::dev_env::ToolInfo> {
 }
 
 #[tauri::command]
+pub async fn install_guard() -> Result<crate::install_guard::GuardStatus, String> {
+    tauri::async_runtime::spawn_blocking(crate::install_guard::status)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub fn docker_status() -> crate::docker::DockerStatus {
     crate::docker::status()
 }

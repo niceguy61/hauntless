@@ -185,6 +185,7 @@ src-tauri/src/
   origin.rs autofix.rs   traces origins, applies patches
   secrets.rs         finds exposed secrets
   space.rs           measures folders and compares scans
+  install_guard.rs   checks for malicious-package blockers
   duplicates.rs      finds files with identical content
   uninstall.rs       runs uninstallers and finds leftover folders
   projects.rs        finds project build folders

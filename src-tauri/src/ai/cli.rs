@@ -72,7 +72,7 @@ fn login_shell_path() -> &'static str {
     })
 }
 
-fn search_dirs() -> Vec<PathBuf> {
+pub fn search_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
         .map(|p| std::env::split_paths(&p).collect())
         .unwrap_or_default();
@@ -105,7 +105,7 @@ fn search_dirs() -> Vec<PathBuf> {
     dirs
 }
 
-fn find_in(dirs: &[PathBuf], bin: &str) -> Option<PathBuf> {
+pub fn find_in(dirs: &[PathBuf], bin: &str) -> Option<PathBuf> {
     // npm은 확장자 없는 sh 스크립트도 같이 만들지만 Windows에서는 실행할 수 없다.
     let names: Vec<String> = if cfg!(windows) {
         vec![format!("{bin}.exe"), format!("{bin}.cmd")]

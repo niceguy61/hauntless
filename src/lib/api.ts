@@ -17,6 +17,7 @@ import type {
   DuplicateProgress,
   DuplicateReport,
   FixReport,
+  GuardStatus,
   HistoryEvent,
   Leftovers,
   ProjectReport,
@@ -208,6 +209,8 @@ export const api = {
   devenvScan: () => invoke<DevEnvScan>("devenv_scan"),
   devenvClean: (id: string) => changes(invoke<string>("devenv_clean", { id })),
   toolchains: () => invoke<ToolInfo[]>("toolchains"),
+
+  installGuard: () => invoke<GuardStatus>("install_guard"),
 
   dockerStatus: () => invoke<DockerStatus>("docker_status"),
   dockerDf: () => invoke<DfEntry[]>("docker_df"),

@@ -329,6 +329,13 @@ export interface ToolInfo {
   version: string;
 }
 
+export interface GuardStatus {
+  /** 찾은 실행 파일의 경로. */
+  safe_chain: string | null;
+  sfw: string | null;
+  shells: { name: string; on: boolean }[];
+}
+
 export interface DockerStatus {
   cli: boolean;
   desktop_installed: boolean;

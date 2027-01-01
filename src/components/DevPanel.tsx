@@ -27,6 +27,7 @@ import { api, formatBytes } from "../lib/api";
 import { LangIcon } from "./LangIcon";
 import { useI18n } from "../i18n";
 import { ConfirmModal } from "./ConfirmModal";
+import { InstallGuard } from "./InstallGuard";
 import { ProjectCleanup } from "./ProjectCleanup";
 
 interface Confirm {
@@ -376,6 +377,8 @@ export function DevPanel({
           onQuarantineChange={onQuarantineChange}
           onOpenQuarantine={onOpenQuarantine}
         />
+
+        <InstallGuard />
 
         <Section icon={<Server size={16} />} title={t("dev.tools")}>
           <div className="flex flex-wrap gap-2">

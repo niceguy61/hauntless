@@ -183,6 +183,7 @@ src-tauri/src/
   origin.rs autofix.rs   원인 추적, 패치
   secrets.rs         비밀키 검사
   space.rs           폴더 크기 측정과 비교
+  install_guard.rs   악성 패키지 차단 도구 확인
   duplicates.rs      내용이 같은 파일 찾기
   uninstall.rs       제거 프로그램 실행과 남은 폴더 찾기
   projects.rs        프로젝트 빌드 폴더 찾기

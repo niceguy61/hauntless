@@ -10,6 +10,7 @@ mod dev_env;
 mod docker;
 mod duplicates;
 mod history;
+mod install_guard;
 mod last_used;
 mod metrics;
 mod models;
@@ -90,6 +91,7 @@ pub fn run() {
             commands::devenv_scan,
             commands::devenv_clean,
             commands::toolchains,
+            commands::install_guard,
             commands::docker_status,
             commands::docker_df,
             commands::docker_start,
