@@ -216,7 +216,15 @@ export function DevPanel() {
     } catch (e) {
       setScout((prev) => ({
         ...prev,
-        [img]: { image: img, ok: false, summary: String(e), raw: "" },
+        [img]: {
+          image: img,
+          ok: false,
+          summary: String(e),
+          counts: { critical: 0, high: 0, medium: 0, low: 0 },
+          total: 0,
+          vulns: [],
+          raw: "",
+        },
       }));
     }
   };
@@ -558,11 +566,80 @@ function DockerBody({
                   </p>
                 )}
                 {sc && sc !== "loading" && (
-                  <p
-                    className={`mt-2 font-semibold ${sc.ok ? "text-safe" : "text-danger"}`}
-                  >
-                    {sc.summary}
-                  </p>
+                  <div className="mt-2 space-y-2">
+                    <p
+                      className={`font-semibold ${
+                        !sc.ok
+                          ? "text-danger"
+                          : sc.total > 0 || sc.vulns.length > 0
+                            ? "text-amber"
+                            : "text-safe"
+                      }`}
+                    >
+                      {sc.summary}
+                    </p>
+                    {sc.ok && sc.counts.critical + sc.counts.high > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        {sc.counts.critical > 0 && (
+                          <span className="rounded bg-danger px-1.5 py-0.5 text-[10px] font-bold text-void">
+                            CRITICAL {sc.counts.critical}
+                          </span>
+                        )}
+                        {sc.counts.high > 0 && (
+                          <span className="rounded border border-danger/50 bg-danger/10 px-1.5 py-0.5 text-[10px] font-bold text-danger">
+                            HIGH {sc.counts.high}
+                          </span>
+                        )}
+                        {sc.counts.medium > 0 && (
+                          <span className="rounded border border-amber/50 bg-amber/10 px-1.5 py-0.5 text-[10px] font-bold text-amber">
+                            MEDIUM {sc.counts.medium}
+                          </span>
+                        )}
+                        {sc.counts.low > 0 && (
+                          <span className="rounded border border-line bg-panel2 px-1.5 py-0.5 text-[10px] font-bold text-muted">
+                            LOW {sc.counts.low}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {sc.ok && sc.vulns.length > 0 && (
+                      <div className="max-h-64 space-y-1 overflow-y-auto">
+                        {sc.vulns.map((v) => (
+                          <div
+                            key={`${v.cve}-${v.package}`}
+                            className="flex items-center gap-2 rounded-lg border border-line bg-void/40 px-2.5 py-1.5"
+                          >
+                            <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${sevChip(v.severity)}`}>
+                              {v.severity.toUpperCase()}
+                            </span>
+                            <span className="shrink-0 font-mono font-semibold text-ink">
+                              {v.cve}
+                            </span>
+                            <span
+                              className="min-w-0 flex-1 truncate font-mono text-muted"
+                              title={v.description ?? undefined}
+                            >
+                              {v.package}
+                              {v.version ? `@${v.version}` : ""}
+                            </span>
+                            {v.fixed_version && (
+                              <span
+                                className="shrink-0 font-mono text-safe"
+                                title={t("dev.vulnFixed")}
+                              >
+                                → {v.fixed_version}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {!sc.ok && sc.raw && (
+                      <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg border border-line bg-void/40 p-2 font-mono text-[11px] text-muted">
+                        {sc.raw}
+                      </pre>
+                    )}
+                  </div>
                 )}
               </div>
             );
@@ -571,6 +648,21 @@ function DockerBody({
       )}
     </div>
   );
+}
+
+function sevChip(sev: string): string {
+  switch (sev) {
+    case "critical":
+      return "bg-danger text-void";
+    case "high":
+      return "border border-danger/50 bg-danger/10 text-danger";
+    case "medium":
+      return "border border-amber/50 bg-amber/10 text-amber";
+    case "low":
+      return "border border-line bg-panel2 text-muted";
+    default:
+      return "border border-line bg-panel text-faint";
+  }
 }
 
 function Section({

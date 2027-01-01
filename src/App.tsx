@@ -24,6 +24,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   List,
+  RotateCcw,
 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type {
@@ -364,6 +365,9 @@ export default function App() {
         ) : view === "cve" ? (
           <CvePanel
             roots={selectedRoots}
+            drives={drives}
+            selectedRoots={selectedRoots}
+            onToggleRoot={toggleRoot}
             scopeLabel={
               selectedRoots.length > 0
                 ? selectedRoots.join("  ")
@@ -443,6 +447,7 @@ export default function App() {
                     setThreatError(null);
                     setThreatOpen(true);
                   }}
+                  onNewScan={() => setStage("idle")}
                 />
                 <div className="flex-1 overflow-y-auto px-8 py-6">
                   {ghosts.length === 0 ? (
@@ -725,6 +730,7 @@ function ReviewHeader({
   onSelectAll,
   onClear,
   onVirusScan,
+  onNewScan,
 }: {
   count: number;
   totalSize: number;
@@ -740,6 +746,7 @@ function ReviewHeader({
   onSelectAll: () => void;
   onClear: () => void;
   onVirusScan: () => void;
+  onNewScan: () => void;
 }) {
   const { t } = useI18n();
   const filters: { key: Filter; label: string }[] = [
@@ -762,6 +769,13 @@ function ReviewHeader({
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            onClick={onNewScan}
+            title={t("review.newScanHint")}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-muted transition-colors hover:border-proton/40 hover:text-proton"
+          >
+            <RotateCcw size={14} /> {t("review.newScan")}
+          </button>
           <button
             onClick={onVirusScan}
             className="inline-flex items-center gap-1.5 rounded-lg border border-proton/40 bg-proton/10 px-3 py-2 text-xs font-semibold text-proton transition-colors hover:bg-proton/20"

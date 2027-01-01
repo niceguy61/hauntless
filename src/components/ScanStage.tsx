@@ -169,7 +169,24 @@ export function ScanningView({
           {progress?.found ?? 0}
         </span>
         개
+        {(progress?.scanned_files ?? 0) > 0 && (
+          <>
+            <span className="text-line">·</span>
+            {t("scan.scanned")}{" "}
+            <span className="font-bold tabular-nums text-ink">
+              {progress?.scanned_files.toLocaleString()}
+            </span>
+          </>
+        )}
       </div>
+      {progress?.current_path && (
+        <p
+          className="mt-1 max-w-xl truncate font-mono text-xs text-faint"
+          title={progress.current_path}
+        >
+          {progress.current_path}
+        </p>
+      )}
 
       <button
         onClick={onCancel}

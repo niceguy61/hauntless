@@ -2,7 +2,9 @@ use regex::Regex;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use walkdir::WalkDir;
+use std::sync::Mutex;
+
+use crate::scanner::walk::par_walk_dir;
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq, Hash)]
 pub struct Dependency {
@@ -55,39 +57,49 @@ pub fn discover_and_parse(
     exclusions: &[String],
     max_depth: usize,
 ) -> DepScan {
-    let mut out = DepScan::default();
+    let out: Mutex<DepScan> = Mutex::new(DepScan::default());
 
     for root in roots {
-        for entry in WalkDir::new(root)
-            .max_depth(max_depth)
-            .follow_links(false)
-            .into_iter()
-            .filter_entry(|e| {
-                if e.file_type().is_dir() && is_skip_dir(&e.file_name().to_string_lossy()) {
+        par_walk_dir(
+            root,
+            &std::sync::atomic::AtomicBool::new(false),
+            |dir, depth| {
+                // dir 안의 파일/하위 폴더는 depth+1에 위치. WalkDir max_depth와
+                // 동등하게: depth >= max_depth인 폴더는 더 볼 것이 없으므로 건너뜀.
+                if depth >= max_depth {
                     return false;
                 }
-                !crate::settings::is_excluded(e.path(), exclusions)
-            })
-            .filter_map(Result::ok)
-        {
-            if !entry.file_type().is_file() {
-                continue;
-            }
-            let path = entry.path();
-            let fname = path
-                .file_name()
-                .map(|s| s.to_string_lossy().to_lowercase())
-                .unwrap_or_default();
-
-            let deps = parse_file(path, &fname);
-
-            if !deps.is_empty() {
-                out.manifests.push(path.to_string_lossy().to_string());
-                out.deps.extend(deps);
-            }
-        }
+                let name = dir
+                    .file_name()
+                    .map(|s| s.to_string_lossy().to_string())
+                    .unwrap_or_default();
+                if is_skip_dir(&name) {
+                    return false;
+                }
+                !crate::settings::is_excluded(dir, exclusions)
+            },
+            |file, depth, _meta| {
+                if depth > max_depth {
+                    return;
+                }
+                if crate::settings::is_excluded(file, exclusions) {
+                    return;
+                }
+                let fname = file
+                    .file_name()
+                    .map(|s| s.to_string_lossy().to_lowercase())
+                    .unwrap_or_default();
+                let deps = parse_file(file, &fname);
+                if !deps.is_empty() {
+                    let mut o = out.lock().unwrap_or_else(|e| e.into_inner());
+                    o.manifests.push(file.to_string_lossy().to_string());
+                    o.deps.extend(deps);
+                }
+            },
+        );
     }
 
+    let mut out = out.into_inner().unwrap_or_default();
     let mut seen = HashSet::new();
     out.deps.retain(|d| seen.insert(d.clone()));
     out.manifests.sort();

@@ -31,6 +31,7 @@ const ko: Dict = {
 
   "scan.scanning": "스캔 중",
   "scan.found": "지금까지 발견:",
+  "scan.scanned": "검사한 파일",
   "scan.cancel": "스캔 중지",
   "scan.preparing": "준비 중...",
 
@@ -40,6 +41,8 @@ const ko: Dict = {
   "review.selectAll": "전체 선택",
   "review.clear": "해제",
   "review.virus": "바이러스 검사",
+  "review.newScan": "범위 변경",
+  "review.newScanHint": "스캔 범위(드라이브)를 다시 선택합니다",
   "filter.all": "전체",
   "filter.safe": "안전",
   "filter.caution": "주의",
@@ -178,6 +181,7 @@ const ko: Dict = {
   "dev.pruneContainers": "정지 컨테이너 정리",
   "dev.pruneBuilder": "빌드 캐시 정리",
   "dev.imagesScout": "이미지 · 취약점 스캔 (Docker Scout)",
+  "dev.vulnFixed": "이 버전 이상으로 업데이트하면 해소됩니다",
   "dev.scanVuln": "취약점 검사",
   "dev.scanning": "스캔 중...",
   "dev.wsl": "WSL 배포판",
@@ -298,6 +302,7 @@ const en: Dict = {
 
   "scan.scanning": "Scanning",
   "scan.found": "Found so far:",
+  "scan.scanned": "scanned",
   "scan.cancel": "Stop scan",
   "scan.preparing": "Preparing...",
 
@@ -307,6 +312,8 @@ const en: Dict = {
   "review.selectAll": "Select all",
   "review.clear": "Clear",
   "review.virus": "Virus scan",
+  "review.newScan": "New scan",
+  "review.newScanHint": "Pick the scan scope (drives) again",
   "filter.all": "All",
   "filter.safe": "Safe",
   "filter.caution": "Caution",
@@ -444,6 +451,7 @@ const en: Dict = {
   "dev.pruneContainers": "Prune stopped containers",
   "dev.pruneBuilder": "Prune build cache",
   "dev.imagesScout": "Images · vulnerability scan (Docker Scout)",
+  "dev.vulnFixed": "Update to this version or later to resolve",
   "dev.scanVuln": "Scan",
   "dev.scanning": "Scanning...",
   "dev.wsl": "WSL distros",

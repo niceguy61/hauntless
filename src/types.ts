@@ -195,10 +195,29 @@ export interface DockerImage {
   id: string;
 }
 
+export interface ScoutCounts {
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+}
+
+export interface ScoutVuln {
+  cve: string;
+  severity: string;
+  package: string;
+  version: string;
+  fixed_version: string | null;
+  description: string | null;
+}
+
 export interface ScoutResult {
   image: string;
   ok: boolean;
   summary: string;
+  counts: ScoutCounts;
+  total: number;
+  vulns: ScoutVuln[];
   raw: string;
 }
 

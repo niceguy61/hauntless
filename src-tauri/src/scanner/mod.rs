@@ -1,6 +1,7 @@
 pub mod inventory;
 pub mod large_files;
 pub mod orphans;
+pub mod walk;
 
 use crate::models::{Ghost, ScanProgress};
 use std::path::{Path, PathBuf};
@@ -26,7 +27,7 @@ impl Default for ScanConfig {
     }
 }
 
-pub fn run_scan<F: Fn(ScanProgress)>(
+pub fn run_scan<F: Fn(ScanProgress) + Sync>(
     profile: &Path,
     cfg: &ScanConfig,
     cancel: &AtomicBool,
@@ -108,13 +109,24 @@ pub fn run_scan<F: Fn(ScanProgress)>(
                 roots.len(),
                 label
             );
-            step(&phase, 30 + (60 * i as u8 / n as u8), ghosts.len(), &emit);
+            let pct = 30 + (60 * i as u8 / n as u8);
+            step(&phase, pct, ghosts.len(), &emit);
+            let found = ghosts.len() as u64;
+            let phase_live = phase.clone();
             let hits = large_files::walk_large_files(
                 root,
                 cfg.large_file_threshold,
                 cancel,
                 &cfg.exclusions,
-                |_total, _p| {},
+                |count, path| {
+                    emit(ScanProgress {
+                        phase: phase_live.clone(),
+                        current_path: path.to_string(),
+                        scanned_files: count,
+                        found,
+                        percent: pct,
+                    });
+                },
             );
             ghosts.extend(large_files::to_ghosts(hits, &lang));
         }

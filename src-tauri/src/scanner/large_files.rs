@@ -1,11 +1,11 @@
 use crate::lang::tr;
 use crate::models::{Ghost, GhostKind, RiskLevel};
-use rayon::prelude::*;
+use crate::scanner::walk::{par_walk_dir, WalkCounter};
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
+use std::sync::Mutex;
 use std::time::UNIX_EPOCH;
 use uuid::Uuid;
-use walkdir::WalkDir;
 
 pub const DEFAULT_LARGE_THRESHOLD: u64 = 100 * 1024 * 1024;
 
@@ -38,6 +38,12 @@ fn classify(ext: &str) -> (&'static str, &'static str, RiskLevel) {
     }
 }
 
+/// 병렬 순회 + 즉시 크기 필터.
+///
+/// 이전 구현은 (1) 모든 파일 경로를 Vec에 수집한 뒤 (2) 파일마다 std::fs::metadata를
+/// 다시 호출했다. 드라이브 전체를 두 번 훑는 셈이라 D: 같은 대용량 드라이브에서 수 분이 걸렸다.
+/// 이제 디렉터리 열거에서 얻은 메타데이터(FindFirstFile 캐시)를 그대로 사용해
+/// 한 번의 순회로 끝내고, 서브트리를 rayon으로 병렬 처리한다.
 pub fn walk_large_files<F: Fn(u64, &str) + Sync>(
     root: &Path,
     min_size: u64,
@@ -45,46 +51,40 @@ pub fn walk_large_files<F: Fn(u64, &str) + Sync>(
     exclusions: &[String],
     on_progress: F,
 ) -> Vec<FileHit> {
-    let files: Vec<std::path::PathBuf> = WalkDir::new(root)
-        .follow_links(false)
-        .into_iter()
-        .filter_entry(|e| {
-            !cancel.load(Ordering::Relaxed)
-                && !crate::settings::is_excluded(e.path(), exclusions)
-        })
-        .filter_map(Result::ok)
-        .filter(|e| e.file_type().is_file())
-        .map(|e| e.into_path())
-        .collect();
+    let hits: Mutex<Vec<FileHit>> = Mutex::new(Vec::new());
+    let counter = WalkCounter::default();
 
-    let total = files.len() as u64;
-
-    let hits: Vec<FileHit> = files
-        .par_iter()
-        .filter_map(|p| {
-            if cancel.load(Ordering::Relaxed) {
-                return None;
+    par_walk_dir(
+        root,
+        cancel,
+        |dir, _depth| !crate::settings::is_excluded(dir, exclusions),
+        |file, _depth, meta| {
+            let n = counter.bump() + 1;
+            if crate::settings::is_excluded(file, exclusions) {
+                return;
             }
-            let meta = std::fs::metadata(p).ok()?;
             let size = meta.len();
             if size < min_size {
-                return None;
+                return;
             }
             let modified = meta
                 .modified()
                 .ok()
                 .and_then(|m| m.duration_since(UNIX_EPOCH).ok())
                 .map(|d| d.as_secs() as i64);
-            Some(FileHit {
-                path: p.to_string_lossy().to_string(),
+            if n % 2000 == 0 {
+                on_progress(n, &file.to_string_lossy());
+            }
+            hits.lock().unwrap_or_else(|e| e.into_inner()).push(FileHit {
+                path: file.to_string_lossy().to_string(),
                 size,
                 modified,
-            })
-        })
-        .collect();
+            });
+        },
+    );
 
-    on_progress(total, "");
-    hits
+    on_progress(counter.get(), "");
+    hits.into_inner().unwrap_or_default()
 }
 
 pub fn to_ghosts(hits: Vec<FileHit>, lang: &str) -> Vec<Ghost> {

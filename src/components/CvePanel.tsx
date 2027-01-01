@@ -12,9 +12,11 @@ import {
   Wand2,
   AlertTriangle,
   Check,
+  HardDrive,
+  User,
 } from "lucide-react";
-import type { CveFinding, CveReport, DepTrace, FixReport } from "../types";
-import { api } from "../lib/api";
+import type { CveFinding, CveReport, DepTrace, DriveInfo, FixReport } from "../types";
+import { api, formatBytes } from "../lib/api";
 import { useI18n } from "../i18n";
 
 const SEV: Record<string, string> = {
@@ -242,9 +244,15 @@ function FixReportView({ rep }: { rep: FixReport }) {
 
 export function CvePanel({
   roots,
+  drives,
+  selectedRoots,
+  onToggleRoot,
   scopeLabel,
 }: {
   roots: string[];
+  drives: DriveInfo[];
+  selectedRoots: string[];
+  onToggleRoot: (mount: string) => void;
   scopeLabel: string;
 }) {
   const { t, lang } = useI18n();
@@ -409,10 +417,39 @@ export function CvePanel({
             {report ? t("cve.rescan") : t("cve.scan")}
           </button>
         </div>
-        <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1.5 text-xs text-muted">
-          <span className="h-2 w-2 rounded-full bg-proton" /> {t("cve.scope")}:{" "}
-          {scopeLabel}
-        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+              selectedRoots.length === 0
+                ? "border-proton/50 bg-proton/10 text-proton"
+                : "border-line bg-panel text-muted"
+            }`}
+          >
+            <User size={13} /> {t("idle.profileOnly")}
+          </span>
+          {drives.map((d) => {
+            const active = selectedRoots.includes(d.mount);
+            return (
+              <button
+                key={d.mount}
+                onClick={() => onToggleRoot(d.mount)}
+                title={`${formatBytes(d.free)} / ${formatBytes(d.total)}`}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  active
+                    ? "border-proton/50 bg-proton/10 text-proton"
+                    : "border-line bg-panel text-muted hover:text-ink"
+                }`}
+              >
+                <HardDrive size={13} /> {d.mount}
+                {d.label ? ` · ${d.label}` : ""}
+              </button>
+            );
+          })}
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-3 py-1.5 text-xs text-muted">
+            <span className="h-2 w-2 rounded-full bg-proton" /> {t("cve.scope")}:{" "}
+            {scopeLabel}
+          </span>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto px-8 py-6">

@@ -305,6 +305,9 @@ pub async fn docker_scout(image: String) -> crate::docker::ScoutResult {
             image: String::new(),
             ok: false,
             summary: "실행 실패".to_string(),
+            counts: Default::default(),
+            total: 0,
+            vulns: Vec::new(),
             raw: e.to_string(),
         })
 }
