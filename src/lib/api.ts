@@ -4,6 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { LOCALE, translate, type Lang } from "../i18n";
 import type {
   AiProvider,
+  AppList,
   CliStatus,
   CveReport,
   DeleteReport,
@@ -15,6 +16,7 @@ import type {
   DfEntry,
   FixReport,
   HistoryEvent,
+  Leftovers,
   ProjectReport,
   QuarantineEntry,
   ScanProgress,
@@ -186,6 +188,13 @@ export const api = {
   cancelProjectScan: () => invoke<void>("cancel_project_scan"),
   deleteProjects: (ids: string[], permanent: boolean) =>
     changes(invoke<DeleteReport>("delete_projects", { ids, permanent })),
+
+  appList: () => invoke<AppList>("app_list"),
+  appUninstall: (id: string) => changes(invoke<void>("app_uninstall", { id })),
+  appInstalled: (id: string) => invoke<boolean>("app_installed", { id }),
+  appLeftovers: () => invoke<Leftovers>("app_leftovers"),
+  deleteLeftovers: (ids: string[]) =>
+    changes(invoke<DeleteReport>("delete_leftovers", { ids })),
 
   devenvScan: () => invoke<DevEnvScan>("devenv_scan"),
   devenvClean: (id: string) => changes(invoke<string>("devenv_clean", { id })),

@@ -9,6 +9,7 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ChartPie,
+  PackageX,
   Radar,
   Archive,
   Ghost,
@@ -54,6 +55,7 @@ import { SettingsPanel } from "./components/SettingsPanel";
 import { ThreatsDialog } from "./components/ThreatsDialog";
 import { CvePanel } from "./components/CvePanel";
 import { SecretPanel } from "./components/SecretPanel";
+import { AppsPanel } from "./components/AppsPanel";
 import { SpacePanel } from "./components/SpacePanel";
 import { DevPanel } from "./components/DevPanel";
 import { DashboardPanel } from "./components/DashboardPanel";
@@ -61,7 +63,7 @@ import { UpdateBanner } from "./components/UpdateBanner";
 import { CommandPalette, type Command } from "./components/CommandPalette";
 import { I18nContext, translate, useI18n, type Lang } from "./i18n";
 
-type View = "dashboard" | "scan" | "space" | "quarantine" | "cve" | "secrets" | "dev" | "settings";
+type View = "dashboard" | "scan" | "space" | "apps" | "quarantine" | "cve" | "secrets" | "dev" | "settings";
 type Stage = "idle" | "scanning" | "review" | "result";
 type Filter = "all" | RiskLevel;
 type SortKey = "risk" | "size" | "name";
@@ -318,6 +320,7 @@ export default function App() {
     { id: "dash", label: t("nav.dashboard"), icon: <LayoutDashboard size={16} />, run: () => setView("dashboard") },
     { id: "scan", label: t("nav.scan"), icon: <Radar size={16} />, run: () => setView("scan") },
     { id: "space", label: t("nav.space"), icon: <ChartPie size={16} />, run: () => setView("space") },
+    { id: "apps", label: t("nav.apps"), icon: <PackageX size={16} />, run: () => setView("apps") },
     { id: "quar", label: t("nav.quarantine"), icon: <Archive size={16} />, run: () => { setView("quarantine"); loadQuarantine(); } },
     { id: "cve", label: t("nav.cve"), icon: <ShieldAlert size={16} />, run: () => setView("cve") },
     { id: "secrets", label: t("nav.secrets"), icon: <KeyRound size={16} />, run: () => setView("secrets") },
@@ -388,6 +391,14 @@ export default function App() {
             selectedRoots={selectedRoots}
             exclusions={appSettings?.exclusions ?? []}
             onRootsChange={onSetRoots}
+          />
+        ) : view === "apps" ? (
+          <AppsPanel
+            onQuarantineChange={loadQuarantine}
+            onOpenQuarantine={() => {
+              setView("quarantine");
+              loadQuarantine();
+            }}
           />
         ) : view === "secrets" ? (
           <SecretPanel
@@ -649,6 +660,7 @@ function Sidebar({
     { key: "dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
     { key: "scan", label: t("nav.scan"), icon: Radar },
     { key: "space", label: t("nav.space"), icon: ChartPie },
+    { key: "apps", label: t("nav.apps"), icon: PackageX },
     { key: "quarantine", label: t("nav.quarantine"), icon: Archive },
     { key: "cve", label: t("nav.cve"), icon: ShieldAlert },
     { key: "secrets", label: t("nav.secrets"), icon: KeyRound },

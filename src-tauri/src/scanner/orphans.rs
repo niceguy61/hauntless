@@ -50,7 +50,7 @@ fn now_unix() -> i64 {
         .unwrap_or(0)
 }
 
-fn is_safe_name(lower: &str) -> bool {
+pub fn is_safe_name(lower: &str) -> bool {
     APPDATA_SAFELIST.iter().any(|s| lower == s.to_lowercase())
 }
 

@@ -21,6 +21,7 @@ mod settings;
 mod shell;
 mod space;
 mod system;
+mod uninstall;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -76,6 +77,11 @@ pub fn run() {
             commands::project_scan,
             commands::cancel_project_scan,
             commands::delete_projects,
+            commands::app_list,
+            commands::app_uninstall,
+            commands::app_installed,
+            commands::app_leftovers,
+            commands::delete_leftovers,
             commands::devenv_scan,
             commands::devenv_clean,
             commands::toolchains,

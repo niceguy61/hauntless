@@ -34,6 +34,7 @@
 ## What it does
 
 - **Cleans up leftovers:** finds data folders of uninstalled apps, broken shortcuts, old temp files and large files you forgot about.
+- **Uninstalls apps:** opens an app's own uninstaller, then shows the folders it left behind (Windows).
 - **Checks security:** finds known vulnerabilities, malicious packages and secrets written in plain text.
 - **Maps disk space:** shows the size of every folder and what grew since an earlier scan.
 - **Tidies dev environments:** clears npm, pip, Cargo and other caches, build folders of projects you no longer touch, and unused Docker data.
@@ -183,6 +184,7 @@ src-tauri/src/
   origin.rs autofix.rs   traces origins, applies patches
   secrets.rs         finds exposed secrets
   space.rs           measures folders and compares scans
+  uninstall.rs       runs uninstallers and finds leftover folders
   projects.rs        finds project build folders
   dev_env.rs docker.rs   cleans caches and Docker
   ai/                AI explanations (subscription CLI, API key, custom endpoint)

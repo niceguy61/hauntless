@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 
 /// 격리함과 다른 드라이브에 있는 빌드 폴더를 옮겨 두는 곳. 각 드라이브의 최상위에 만든다.
 pub const VOLUME_QUARANTINE: &str = ".hauntless-quarantine";
-/// `ManifestEntry::kind`에 적히는 `GhostKind::ProjectArtifact`의 이름.
-const PROJECT_KIND: &str = "ProjectArtifact";
+/// 통째로 이름만 바꿔 옮기고, 되돌릴 때 덮어쓰지 않는 종류. `ManifestEntry::kind`에 적히는 이름이다.
+const WHOLE_KINDS: &[&str] = &["ProjectArtifact", "AppLeftover"];
 
 const PROTECTED_PREFIXES: &[&str] = &[
     r"c:\windows",
@@ -108,8 +108,9 @@ fn volume_root(path: &Path) -> Option<PathBuf> {
 }
 
 /// 빌드 폴더는 파일이 수만 개라 복사하지 않고 이름만 바꿔 옮긴다.
+/// 앱이 남긴 폴더도 같다. 사용 중인 파일이 있으면 일부만 지우지 않고 그대로 실패한다.
 /// 격리함(`dst`)이 다른 드라이브에 있으면 같은 드라이브의 격리 폴더로 옮기고 그 위치를 돌려준다.
-fn quarantine_project(
+fn quarantine_whole(
     src: &Path,
     dst: &Path,
     scan_id: &str,
@@ -247,9 +248,9 @@ pub fn process(
                 .map(|s| s.to_string_lossy().to_string())
                 .unwrap_or_else(|| format!("item_{i}"));
             let dst = qdir.join(format!("{i:04}_{file_name}"));
-            let project = ghost.kind == GhostKind::ProjectArtifact;
-            let moved = if project {
-                quarantine_project(&src, &dst, scan_id, volume_root(&src))
+            let whole = matches!(ghost.kind, GhostKind::ProjectArtifact | GhostKind::AppLeftover);
+            let moved = if whole {
+                quarantine_whole(&src, &dst, scan_id, volume_root(&src))
             } else {
                 move_path(&src, &dst).map(|_| dst)
             };
@@ -263,7 +264,7 @@ pub fn process(
                         kind: format!("{:?}", ghost.kind),
                     });
                     // 다른 드라이브에 둔 폴더는 기록이 없으면 찾을 수 없으므로 옮길 때마다 적는다.
-                    if project {
+                    if whole {
                         let _ = write_manifest(&qdir, scan_id, &manifest_entries);
                     }
                     Ok(msg!("격리함으로 이동했습니다.", "Moved to Quarantine."))
@@ -360,15 +361,15 @@ pub fn restore(scan_id: &str) -> Result<u64, String> {
             continue;
         }
         // 그사이 다시 설치하거나 빌드한 폴더가 있으면 섞거나 덮어쓰지 않는다.
-        let project = entry.kind == PROJECT_KIND;
-        if project && dst.exists() {
+        let whole = WHOLE_KINDS.contains(&entry.kind.as_str());
+        if whole && dst.exists() {
             failed += 1;
             continue;
         }
         if let Some(parent) = dst.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        let moved = if project { fs::rename(&src, &dst) } else { move_path(&src, &dst) };
+        let moved = if whole { fs::rename(&src, &dst) } else { move_path(&src, &dst) };
         if moved.is_ok() {
             if is_volume_entry(&src, scan_id) {
                 if let Some(dir) = src.parent() {
@@ -484,13 +485,15 @@ mod tests {
             quarantine_path: quarantined.to_string_lossy().to_string(),
             size: 1,
             is_dir: true,
-            kind: PROJECT_KIND.to_string(),
+            kind: WHOLE_KINDS[0].to_string(),
         }
     }
 
     #[test]
     fn project_kind_matches_manifest() {
-        assert_eq!(format!("{:?}", GhostKind::ProjectArtifact), PROJECT_KIND);
+        for kind in [GhostKind::ProjectArtifact, GhostKind::AppLeftover] {
+            assert!(WHOLE_KINDS.contains(&format!("{kind:?}").as_str()));
+        }
     }
 
     #[test]
@@ -502,7 +505,7 @@ mod tests {
         fs::write(src.join("x/a.js"), "x").unwrap();
 
         let dst = qdir.join("0000_node_modules");
-        let at = quarantine_project(&src, &dst, "scan1", Some(drive.clone())).unwrap();
+        let at = quarantine_whole(&src, &dst, "scan1", Some(drive.clone())).unwrap();
         assert_eq!(at, drive.join(VOLUME_QUARANTINE).join("scan1").join("0000_node_modules"));
         assert!(!src.exists() && at.join("x/a.js").exists() && !dst.exists());
         assert!(is_protected(&at), "quarantine must not be scanned or deleted");

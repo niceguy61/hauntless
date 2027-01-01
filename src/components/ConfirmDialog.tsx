@@ -11,12 +11,14 @@ export function ConfirmDialog({
   onCancel,
   onConfirm,
   busy,
+  allowPermanent = true,
 }: {
   open: boolean;
   ghosts: Ghost[];
   onCancel: () => void;
   onConfirm: (permanent: boolean) => void;
   busy: boolean;
+  allowPermanent?: boolean;
 }) {
   const { t } = useI18n();
   const [permanent, setPermanent] = useState(false);
@@ -93,22 +95,24 @@ export function ConfirmDialog({
                 </p>
               </div>
 
-              <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-4 transition-colors hover:bg-panel2">
-                <input
-                  type="checkbox"
-                  checked={permanent}
-                  onChange={(e) => setPermanent(e.target.checked)}
-                  className="mt-0.5 h-5 w-5 accent-danger"
-                />
-                <span>
-                  <span className="flex items-center gap-1.5 text-sm font-semibold text-danger">
-                    <TriangleAlert size={15} /> {t("confirm.permanent")}
+              {allowPermanent && (
+                <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-4 transition-colors hover:bg-panel2">
+                  <input
+                    type="checkbox"
+                    checked={permanent}
+                    onChange={(e) => setPermanent(e.target.checked)}
+                    className="mt-0.5 h-5 w-5 accent-danger"
+                  />
+                  <span>
+                    <span className="flex items-center gap-1.5 text-sm font-semibold text-danger">
+                      <TriangleAlert size={15} /> {t("confirm.permanent")}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-faint">
+                      {t("confirm.permanentHint")}
+                    </span>
                   </span>
-                  <span className="mt-0.5 block text-xs text-faint">
-                    {t("confirm.permanentHint")}
-                  </span>
-                </span>
-              </label>
+                </label>
+              )}
             </div>
 
             <div className="flex items-center justify-between gap-3 border-t border-line bg-panel2/50 px-7 py-5">

@@ -29,6 +29,7 @@ const ICONS: Record<GhostKind, typeof FileArchive> = {
   windows_old: History,
   old_download: FileArchive,
   project_artifact: FolderOpen,
+  app_leftover: FolderOpen,
 };
 
 export function GhostCard({

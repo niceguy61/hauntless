@@ -1,4 +1,5 @@
 use crate::models::{DeleteReport, Ghost, QuarantineEntry, ScanProgress, ScanResult};
+use crate::scanner::inventory::InstalledApp;
 use crate::scanner::{self, ScanConfig};
 use crate::safety;
 use futures_util::future::{abortable, AbortHandle};
@@ -16,6 +17,9 @@ pub struct AppState {
     pub secret_cancel: Arc<Mutex<Arc<AtomicBool>>>,
     pub projects: Arc<Mutex<HashMap<String, Ghost>>>,
     pub project_cancel: Arc<Mutex<Arc<AtomicBool>>>,
+    /// 제거를 시작한 앱. 제거한 뒤에는 목록에서 사라지므로 미리 읽어 둔다.
+    pub removing: Arc<Mutex<Option<InstalledApp>>>,
+    pub leftovers: Arc<Mutex<HashMap<String, Ghost>>>,
     pub space: Arc<Mutex<crate::space::SpaceMap>>,
     pub space_cancel: Arc<Mutex<Arc<AtomicBool>>>,
     pub cve_cancel: Arc<Mutex<Arc<AtomicBool>>>,
@@ -562,17 +566,7 @@ pub async fn delete_projects(
             crate::projects::still_removable(std::path::Path::new(&g.path), &exclusions)
         });
         let mut report = safety::process(&ok, &Uuid::new_v4().to_string(), !permanent);
-        report.failed += changed.len() as u64;
-        report.items.extend(changed.into_iter().map(|g| crate::models::DeleteOutcome {
-            id: g.id,
-            path: g.path,
-            size: g.size,
-            ok: false,
-            message: msg!(
-                "검사한 뒤 폴더가 바뀌어 건너뛰었습니다. 다시 검사하세요.",
-                "The folder changed after the scan, so it was skipped. Scan again."
-            ),
-        }));
+        skip_changed(&mut report, changed);
         safety::audit_log(&report);
         report
     })
@@ -593,6 +587,115 @@ pub async fn delete_projects(
         );
     }
     Ok(report)
+}
+
+#[tauri::command]
+pub async fn app_list() -> Result<crate::uninstall::AppList, String> {
+    tauri::async_runtime::spawn_blocking(crate::uninstall::list)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// 앱이 등록한 공식 제거 프로그램을 연다.
+#[tauri::command]
+pub async fn app_uninstall(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    let app = tauri::async_runtime::spawn_blocking(move || {
+        let app = crate::uninstall::find_app(&id).ok_or_else(|| {
+            msg!("이미 제거된 앱입니다. 목록을 새로 고치세요.", "This app is already gone. Refresh the list.")
+        })?;
+        crate::uninstall::launch(&app)?;
+        Ok::<_, String>(app)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    state.leftovers.lock().map_err(|e| e.to_string())?.clear();
+    *state.removing.lock().map_err(|e| e.to_string())? = Some(app);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn app_installed(id: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::uninstall::find_app(&id).is_some())
+        .await
+        .map_err(|e| e.to_string())
+}
+
+fn removed_app(state: &State<'_, AppState>) -> Result<InstalledApp, String> {
+    let app = state.removing.lock().map_err(|e| e.to_string())?.clone();
+    app.ok_or_else(|| msg!("먼저 앱을 제거하세요.", "Uninstall an app first."))
+}
+
+#[tauri::command]
+pub async fn app_leftovers(
+    state: State<'_, AppState>,
+) -> Result<crate::uninstall::Leftovers, String> {
+    let app = removed_app(&state)?;
+    let found = tauri::async_runtime::spawn_blocking(move || {
+        crate::uninstall::leftovers(&app, &crate::settings::load().exclusions)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    *state.leftovers.lock().map_err(|e| e.to_string())? =
+        found.items.iter().map(|g| (g.id.clone(), g.clone())).collect();
+    Ok(found)
+}
+
+/// 남은 폴더는 되돌릴 수 있게 격리함으로만 옮긴다.
+#[tauri::command]
+pub async fn delete_leftovers(
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+) -> Result<DeleteReport, String> {
+    let app = removed_app(&state)?;
+    let items: Vec<Ghost> = {
+        let store = state.leftovers.lock().map_err(|e| e.to_string())?;
+        ids.iter().filter_map(|id| store.get(id).cloned()).collect()
+    };
+    if items.is_empty() {
+        return Err(msg!("선택된 항목이 없습니다.", "Nothing is selected."));
+    }
+    let report = tauri::async_runtime::spawn_blocking(move || {
+        // 그사이 앱을 다시 설치했을 수 있다.
+        let (now, _) = crate::uninstall::current(&app, &crate::settings::load().exclusions)?;
+        let (ok, changed): (Vec<Ghost>, Vec<Ghost>) =
+            items.into_iter().partition(|g| now.contains(&PathBuf::from(&g.path)));
+        let mut report = safety::process(&ok, &Uuid::new_v4().to_string(), true);
+        skip_changed(&mut report, changed);
+        safety::audit_log(&report);
+        Ok::<_, String>(report)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+
+    let ok_count = report.items.iter().filter(|i| i.ok).count();
+    if let Ok(mut store) = state.leftovers.lock() {
+        for item in report.items.iter().filter(|i| i.ok) {
+            store.remove(&item.id);
+        }
+    }
+    if ok_count > 0 {
+        crate::history::record(
+            "ghost_cleanup",
+            &crate::history::leftover_cleanup(ok_count),
+            report.reclaimed,
+        );
+    }
+    Ok(report)
+}
+
+/// 검사한 뒤 바뀐 폴더를 실패로 적는다.
+fn skip_changed(report: &mut DeleteReport, changed: Vec<Ghost>) {
+    report.failed += changed.len() as u64;
+    report.items.extend(changed.into_iter().map(|g| crate::models::DeleteOutcome {
+        id: g.id,
+        path: g.path,
+        size: g.size,
+        ok: false,
+        message: msg!(
+            "검사한 뒤 폴더가 바뀌어 건너뛰었습니다. 다시 검사하세요.",
+            "The folder changed after the scan, so it was skipped. Scan again."
+        ),
+    }));
 }
 
 #[tauri::command]

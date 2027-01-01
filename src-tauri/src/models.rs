@@ -12,6 +12,7 @@ pub enum GhostKind {
     WindowsOld,
     OldDownload,
     ProjectArtifact,
+    AppLeftover,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]

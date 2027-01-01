@@ -43,7 +43,7 @@ npm run tauri build -- --target universal-apple-darwin
   For distribution, sign & notarize with an Apple Developer ID (Tauri `bundle.macOS`).
 - **No automatic updates** yet: download new versions from the Releases page.
 - **No registry** on macOS → registry-based "orphan app data" detection is disabled
-  (icons/shortcuts/temp/large-file scans still work).
+  (icons/shortcuts/temp/large-file scans still work), and so is uninstalling apps.
 - **Windows Defender (MpCmdRun)** and **WSL** features are skipped.
 - **GPU/VRAM** uses `nvidia-smi` (N/A on Mac) → shown as "N/A".
 - **Docker** works if Docker Desktop for Mac is running.

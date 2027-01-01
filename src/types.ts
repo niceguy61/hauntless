@@ -7,7 +7,8 @@ export type GhostKind =
   | "orphan_startup"
   | "windows_old"
   | "old_download"
-  | "project_artifact";
+  | "project_artifact"
+  | "app_leftover";
 
 export type RiskLevel = "safe" | "caution" | "danger";
 
@@ -89,6 +90,26 @@ export interface ProjectReport {
   items: ProjectArtifact[];
   cancelled: boolean;
   duration_ms: number;
+}
+
+export interface AppEntry {
+  id: string;
+  name: string;
+  publisher: string | null;
+  version: string | null;
+  /** 앱이 등록한 크기. 0이면 등록하지 않았다. */
+  size: number;
+}
+
+export interface AppList {
+  supported: boolean;
+  apps: AppEntry[];
+}
+
+export interface Leftovers {
+  items: Ghost[];
+  /** 남아 있지만 보호된 위치라 옮기지 않는 폴더. */
+  blocked: string[];
 }
 
 export interface ScanProgress {
