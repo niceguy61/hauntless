@@ -48,7 +48,8 @@ npm run tauri build -- --target universal-apple-darwin
 - **GPU/VRAM** uses `nvidia-smi` (N/A on Mac) → shown as "N/A".
 - **Docker** works if Docker Desktop for Mac is running.
 - Dev-cache paths are Windows-oriented (macOS cache dirs may show 0/partial).
-- AI connections work the same (Settings → AI connection). API keys go to the login keychain;
+- AI connections use the same settings (Settings → AI connection) but have not been run on a Mac
+  yet; only the CLI and key-storage code was type-checked. API keys go to the login keychain;
   an un-signed build may ask for keychain access again after each rebuild.
 - Apps opened from Finder don't inherit the terminal's `PATH`, so the app asks your login shell
   for it once to find `claude`, `codex` and `grok`. To check them for real (uses your plan):
