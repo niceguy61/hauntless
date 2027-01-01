@@ -161,6 +161,10 @@ export async function pickFolder(): Promise<string | null> {
   return null;
 }
 
+export async function pickFolders(title?: string): Promise<string[]> {
+  return (await open({ directory: true, multiple: true, title })) ?? [];
+}
+
 export function onScanProgress(cb: (p: ScanProgress) => void) {
   return listen<ScanProgress>("scan-progress", (e) => cb(e.payload));
 }

@@ -62,6 +62,8 @@ pub async fn scan(
                 .collect(),
         };
 
+        crate::settings::check_roots(&root_paths)?;
+
         let lang = lang.unwrap_or_else(|| settings.language.clone());
 
         let cfg = ScanConfig {
@@ -84,10 +86,10 @@ pub async fn scan(
                 store.insert(g.id.clone(), g.clone());
             }
         }
-        list
+        Ok::<_, String>(list)
     })
     .await
-    .map_err(|e| e.to_string())?;
+    .map_err(|e| e.to_string())??;
 
     Ok(list)
 }
@@ -329,6 +331,7 @@ pub async fn cve_scan(
         Some(r) if !r.is_empty() => r.into_iter().map(std::path::PathBuf::from).collect(),
         _ => vec![profile],
     };
+    crate::settings::check_roots(&roots_vec)?;
     let depth = max_depth.unwrap_or(6);
 
     let parsed = tauri::async_runtime::spawn_blocking(move || {

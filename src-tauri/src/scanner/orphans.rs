@@ -3,6 +3,7 @@ use crate::models::{Ghost, GhostKind, RiskLevel};
 use crate::scanner::inventory::{installed_apps, known_name_tokens, normalize};
 use lnk::encoding::WINDOWS_1252;
 use lnk::ShellLink;
+use crate::scanner::walk::dir_stats;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -47,20 +48,6 @@ fn now_unix() -> i64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0)
-}
-
-fn dir_stats(path: &Path) -> (u64, u64) {
-    let mut size = 0u64;
-    let mut count = 0u64;
-    for entry in WalkDir::new(path).follow_links(false).into_iter().filter_map(Result::ok) {
-        if entry.file_type().is_file() {
-            if let Ok(meta) = entry.metadata() {
-                size += meta.len();
-                count += 1;
-            }
-        }
-    }
-    (size, count)
 }
 
 fn is_safe_name(lower: &str) -> bool {

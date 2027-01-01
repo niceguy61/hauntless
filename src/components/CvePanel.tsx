@@ -12,12 +12,11 @@ import {
   Wand2,
   AlertTriangle,
   Check,
-  HardDrive,
-  User,
 } from "lucide-react";
 import type { CveFinding, CveReport, DepTrace, DriveInfo, FixReport } from "../types";
-import { api, formatBytes } from "../lib/api";
+import { api } from "../lib/api";
 import { useI18n } from "../i18n";
+import { ScopePicker } from "./ScopePicker";
 
 const SEV: Record<string, string> = {
   CRITICAL: "border-transparent bg-danger text-void",
@@ -243,29 +242,32 @@ function FixReportView({ rep }: { rep: FixReport }) {
 }
 
 export function CvePanel({
-  roots,
   drives,
   selectedRoots,
-  onToggleRoot,
+  exclusions,
+  onRootsChange,
   scopeLabel,
 }: {
-  roots: string[];
   drives: DriveInfo[];
   selectedRoots: string[];
-  onToggleRoot: (mount: string) => void;
+  exclusions: string[];
+  onRootsChange: (roots: string[]) => void;
   scopeLabel: string;
 }) {
   const { t, lang } = useI18n();
   const [report, setReport] = useState<CveReport | null>(null);
   const [loading, setLoading] = useState(false);
+  // 결과가 어느 범위의 것인지: 검사 후 범위를 바꿔도 표시가 어긋나지 않게 검사 시점 값을 남긴다.
+  const [scanned, setScanned] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const run = async () => {
     setLoading(true);
     setError(null);
     setReport(null);
+    setScanned(scopeLabel);
     try {
-      const r = await api.cveScan(roots);
+      const r = await api.cveScan(selectedRoots);
       setReport(r);
     } catch (e) {
       setError(String(e));
@@ -417,39 +419,20 @@ export function CvePanel({
             {report ? t("cve.rescan") : t("cve.scan")}
           </button>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
-              selectedRoots.length === 0
-                ? "border-proton/50 bg-proton/10 text-proton"
-                : "border-line bg-panel text-muted"
-            }`}
-          >
-            <User size={13} /> {t("idle.profileOnly")}
-          </span>
-          {drives.map((d) => {
-            const active = selectedRoots.includes(d.mount);
-            return (
-              <button
-                key={d.mount}
-                onClick={() => onToggleRoot(d.mount)}
-                title={`${formatBytes(d.free)} / ${formatBytes(d.total)}`}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? "border-proton/50 bg-proton/10 text-proton"
-                    : "border-line bg-panel text-muted hover:text-ink"
-                }`}
-              >
-                <HardDrive size={13} /> {d.mount}
-                {d.label ? ` · ${d.label}` : ""}
-              </button>
-            );
-          })}
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-3 py-1.5 text-xs text-muted">
-            <span className="h-2 w-2 rounded-full bg-proton" /> {t("cve.scope")}:{" "}
-            {scopeLabel}
-          </span>
+        <div className="mt-3">
+          <ScopePicker
+            drives={drives}
+            roots={selectedRoots}
+            exclusions={exclusions}
+            onChange={onRootsChange}
+            disabled={loading}
+          />
         </div>
+        {scanned && (
+          <p className="mt-2 truncate text-xs text-faint" title={scanned}>
+            {t("cve.scope")}: {scanned}
+          </p>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto px-8 py-6">
@@ -488,7 +471,7 @@ export function CvePanel({
               </div>
             )}
 
-            {report.dependency_count > 0 && groups.length === 0 && (
+            {report.dependency_count > 0 && groups.length === 0 && report.errors.length === 0 && (
               <div className="mt-10 flex flex-col items-center text-center">
                 <ShieldAlert size={44} className="text-safe" strokeWidth={1.4} />
                 <p className="mt-4 text-sm font-semibold text-ink">{t("cve.none")}</p>

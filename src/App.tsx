@@ -169,12 +169,6 @@ export default function App() {
     }
   }, [profile, appSettings, selectedRoots]);
 
-  const toggleRoot = (mount: string) => {
-    setSelectedRoots((prev) =>
-      prev.includes(mount) ? prev.filter((r) => r !== mount) : [...prev, mount],
-    );
-  };
-
   const runVirusScan = async (useDefender: boolean) => {
     setThreatScanning(true);
     setThreatError(null);
@@ -364,14 +358,14 @@ export default function App() {
           />
         ) : view === "cve" ? (
           <CvePanel
-            roots={selectedRoots}
             drives={drives}
             selectedRoots={selectedRoots}
-            onToggleRoot={toggleRoot}
+            exclusions={appSettings?.exclusions ?? []}
+            onRootsChange={onSetRoots}
             scopeLabel={
               selectedRoots.length > 0
                 ? selectedRoots.join("  ")
-                : `프로필 (${profile || "..."})`
+                : t("scope.profile", { path: profile || "..." })
             }
           />
         ) : view === "dev" ? (
@@ -401,7 +395,8 @@ export default function App() {
                   profile={profile || "프로필 확인 중..."}
                   drives={drives}
                   selectedRoots={selectedRoots}
-                  onToggleRoot={toggleRoot}
+                  exclusions={appSettings?.exclusions ?? []}
+                  onRootsChange={onSetRoots}
                   onScan={startScan}
                   lastSummary={lastSummary}
                 />

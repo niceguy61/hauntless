@@ -14,8 +14,9 @@ import {
 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { DriveInfo, Settings } from "../types";
-import { formatBytes, pickFolder } from "../lib/api";
+import { pickFolder } from "../lib/api";
 import { useI18n } from "../i18n";
+import { ScopePicker } from "./ScopePicker";
 
 export function SettingsPanel({
   settings,
@@ -58,15 +59,6 @@ export function SettingsPanel({
     if (folder) onAddExclusion(folder);
   };
 
-  const toggleRoot = (mount: string) => {
-    if (!settings) return;
-    const cur = settings.scan_roots;
-    const next = cur.includes(mount)
-      ? cur.filter((r) => r !== mount)
-      : [...cur, mount];
-    onSetRoots(next);
-  };
-
   return (
     <div className="flex h-full flex-col overflow-y-auto px-8 py-6">
       <h1 className="text-2xl font-bold text-ink">{t("settings.title")}</h1>
@@ -77,37 +69,13 @@ export function SettingsPanel({
         title={t("settings.scope.title")}
       >
         <p className="mb-3 text-xs text-muted">{t("settings.scope.desc")}</p>
-        <div className="grid grid-cols-2 gap-2">
-          {drives.map((d) => {
-            const active = settings?.scan_roots.includes(d.mount) ?? false;
-            return (
-              <button
-                key={d.mount}
-                onClick={() => toggleRoot(d.mount)}
-                className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
-                  active
-                    ? "border-proton/50 bg-proton/10"
-                    : "border-line bg-panel hover:bg-panel2"
-                }`}
-              >
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-void text-proton">
-                  <HardDrive size={16} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-ink">
-                    {d.mount}{" "}
-                    {d.label && (
-                      <span className="text-faint">· {d.label}</span>
-                    )}
-                  </span>
-                  <span className="block text-xs text-faint">
-                    {formatBytes(d.free)} 여유 / {formatBytes(d.total)}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <ScopePicker
+          drives={drives}
+          roots={settings?.scan_roots ?? []}
+          exclusions={settings?.exclusions ?? []}
+          onChange={onSetRoots}
+          disabled={!settings}
+        />
       </Section>
 
       <Section icon={<Gauge size={16} />} title={t("settings.threshold.title")}>

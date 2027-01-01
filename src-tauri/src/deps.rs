@@ -58,6 +58,7 @@ pub fn discover_and_parse(
     max_depth: usize,
 ) -> DepScan {
     let out: Mutex<DepScan> = Mutex::new(DepScan::default());
+    let excluded = crate::settings::ExclusionSet::new(exclusions);
 
     for root in roots {
         par_walk_dir(
@@ -76,19 +77,19 @@ pub fn discover_and_parse(
                 if is_skip_dir(&name) {
                     return false;
                 }
-                !crate::settings::is_excluded(dir, exclusions)
+                !excluded.contains(dir)
             },
             |file, depth, _meta| {
                 if depth > max_depth {
-                    return;
-                }
-                if crate::settings::is_excluded(file, exclusions) {
                     return;
                 }
                 let fname = file
                     .file_name()
                     .map(|s| s.to_string_lossy().to_lowercase())
                     .unwrap_or_default();
+                if !MANIFESTS.contains(&fname.as_str()) || excluded.contains(file) {
+                    return;
+                }
                 let deps = parse_file(file, &fname);
                 if !deps.is_empty() {
                     let mut o = out.lock().unwrap_or_else(|e| e.into_inner());
@@ -106,6 +107,17 @@ pub fn discover_and_parse(
     out.manifests.dedup();
     out
 }
+
+const MANIFESTS: &[&str] = &[
+    "package-lock.json",
+    "yarn.lock",
+    "requirements.txt",
+    "poetry.lock",
+    "cargo.lock",
+    "go.mod",
+    "pom.xml",
+    "packages.config",
+];
 
 fn parse_file(path: &Path, fname: &str) -> Vec<Dependency> {
     match fname {

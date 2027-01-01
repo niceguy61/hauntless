@@ -49,11 +49,9 @@ pub fn run_scan<F: Fn(ScanProgress) + Sync>(
     // 스캔 범위에 프로필이 포함될 때만 수행한다.
     // (드라이브를 선택하면 그 드라이브에 프로필이 없으면 건너뜀)
     let profile_in_scope = cfg.roots.is_empty() || {
-        let pn = profile.to_string_lossy().to_lowercase();
-        cfg.roots.iter().any(|r| {
-            let rn = r.to_string_lossy().to_lowercase();
-            pn.starts_with(&rn)
-        })
+        cfg.roots
+            .iter()
+            .any(|r| crate::settings::is_within(profile, r))
     };
 
     let en = crate::lang::is_en(&cfg.lang);
@@ -94,7 +92,7 @@ pub fn run_scan<F: Fn(ScanProgress) + Sync>(
         let roots: Vec<PathBuf> = if cfg.roots.is_empty() {
             vec![profile.to_path_buf()]
         } else {
-            cfg.roots.clone()
+            crate::settings::dedupe_roots(&cfg.roots)
         };
         let n = roots.len().max(1);
         for (i, root) in roots.iter().enumerate() {
@@ -118,12 +116,12 @@ pub fn run_scan<F: Fn(ScanProgress) + Sync>(
                 cfg.large_file_threshold,
                 cancel,
                 &cfg.exclusions,
-                |count, path| {
+                |count, hits, path| {
                     emit(ScanProgress {
                         phase: phase_live.clone(),
                         current_path: path.to_string(),
                         scanned_files: count,
-                        found,
+                        found: found + hits,
                         percent: pct,
                     });
                 },

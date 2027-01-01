@@ -29,6 +29,14 @@ const ko: Dict = {
   "idle.driveWarn": "전체 드라이브 전수 검색은 시간이 더 걸립니다.",
   "idle.scan": "고스트 스캔 시작",
 
+  "scope.addFolder": "폴더 선택",
+  "scope.pickTitle": "스캔할 폴더 선택 (여러 개 가능)",
+  "scope.remove": "{path} 범위에서 제거",
+  "scope.excluded": "예외 폴더({path})에 포함되어 스캔되지 않습니다.",
+  "scope.excludedWarn":
+    "{path} 폴더는 예외 목록에 있어 스캔되지 않습니다. 설정에서 예외를 해제하세요.",
+  "scope.profile": "프로필 ({path})",
+
   "scan.scanning": "스캔 중",
   "scan.found": "지금까지 발견:",
   "scan.scanned": "검사한 파일",
@@ -85,9 +93,9 @@ const ko: Dict = {
 
   "settings.title": "설정",
   "settings.desc": "스캔 범위와 예외 폴더, 언어를 관리합니다.",
-  "settings.scope.title": "스캔 범위 (드라이브)",
+  "settings.scope.title": "스캔 범위 (폴더/드라이브)",
   "settings.scope.desc":
-    "아무것도 선택하지 않으면 사용자 프로필만 스캔합니다. 선택 시 전체 드라이브를 전수 검색합니다.",
+    "필요한 폴더만 고르면 그 폴더만 빠르게 스캔합니다. 드라이브를 고르면 전체를 검색하고, 아무것도 고르지 않으면 사용자 프로필만 스캔합니다.",
   "settings.threshold.title": "대용량 파일 기준",
   "settings.threshold.save": "저장",
   "settings.exclusions.title": "예외 폴더 (스캔 제외)",
@@ -137,7 +145,7 @@ const ko: Dict = {
   "cve.vulns": "취약점",
   "cve.time": "소요",
   "cve.noManifest": "의존성 파일을 찾지 못했습니다.",
-  "cve.noManifestHint": "package-lock.json, requirements.txt, Cargo.lock 등을 스캔합니다. 설정에서 스캔 드라이브를 넓혀보세요.",
+  "cve.noManifestHint": "package-lock.json, requirements.txt, Cargo.lock 등을 스캔합니다. 위에서 검사할 폴더를 바꿔보세요.",
   "cve.none": "알려진 취약점이 없습니다.",
   "cve.checked": "{n}개 의존성 검사 완료",
   "cve.updateTo": "→ {v} 이상으로 업데이트",
@@ -300,6 +308,14 @@ const en: Dict = {
   "idle.driveWarn": "A full-drive scan takes longer.",
   "idle.scan": "Start ghost scan",
 
+  "scope.addFolder": "Choose folders",
+  "scope.pickTitle": "Choose folders to scan (multiple allowed)",
+  "scope.remove": "Remove {path} from scope",
+  "scope.excluded": "Inside an excluded folder ({path}), so it will not be scanned.",
+  "scope.excludedWarn":
+    "{path} is on the exclusion list and will not be scanned. Remove the exclusion in Settings.",
+  "scope.profile": "Profile ({path})",
+
   "scan.scanning": "Scanning",
   "scan.found": "Found so far:",
   "scan.scanned": "scanned",
@@ -407,7 +423,7 @@ const en: Dict = {
   "cve.vulns": "Vulns",
   "cve.time": "Time",
   "cve.noManifest": "No dependency files found.",
-  "cve.noManifestHint": "Scans package-lock.json, requirements.txt, Cargo.lock, etc. Widen scan drives in Settings.",
+  "cve.noManifestHint": "Scans package-lock.json, requirements.txt, Cargo.lock, etc. Try choosing a different folder above.",
   "cve.none": "No known vulnerabilities.",
   "cve.checked": "{n} dependencies checked",
   "cve.updateTo": "→ update to {v} or later",

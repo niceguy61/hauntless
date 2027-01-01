@@ -1,22 +1,24 @@
 import { motion } from "framer-motion";
-import { Radar, Square, Sparkles, HardDrive, User } from "lucide-react";
+import { Radar, Square, Sparkles } from "lucide-react";
 import type { DriveInfo, ScanProgress } from "../types";
-import { formatBytes } from "../lib/api";
 import { useI18n } from "../i18n";
 import { GhostMark } from "./GhostMark";
+import { ScopePicker } from "./ScopePicker";
 
 export function IdleHero({
   profile,
   drives,
   selectedRoots,
-  onToggleRoot,
+  exclusions,
+  onRootsChange,
   onScan,
   lastSummary,
 }: {
   profile: string;
   drives: DriveInfo[];
   selectedRoots: string[];
-  onToggleRoot: (mount: string) => void;
+  exclusions: string[];
+  onRootsChange: (roots: string[]) => void;
   onScan: () => void;
   lastSummary?: string | null;
 }) {
@@ -52,40 +54,13 @@ export function IdleHero({
         <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wider text-faint">
           {t("idle.scope")}
         </p>
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <span
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold ${
-              selectedRoots.length === 0
-                ? "border-proton/50 bg-proton/10 text-proton"
-                : "border-line bg-panel text-muted"
-            }`}
-          >
-            <User size={14} /> {t("idle.profileOnly")}
-          </span>
-          {drives.map((d) => {
-            const active = selectedRoots.includes(d.mount);
-            return (
-              <button
-                key={d.mount}
-                onClick={() => onToggleRoot(d.mount)}
-                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
-                  active
-                    ? "border-proton/50 bg-proton/10 text-proton"
-                    : "border-line bg-panel text-muted hover:text-ink"
-                }`}
-                title={`${formatBytes(d.free)} 여유 / ${formatBytes(d.total)}`}
-              >
-                <HardDrive size={14} /> {d.mount}
-                {d.label ? ` · ${d.label}` : ""}
-              </button>
-            );
-          })}
-        </div>
-        {selectedRoots.length > 0 && (
-          <p className="mt-2 text-center text-xs text-amber">
-            {t("idle.driveWarn")}
-          </p>
-        )}
+        <ScopePicker
+          drives={drives}
+          roots={selectedRoots}
+          exclusions={exclusions}
+          onChange={onRootsChange}
+          center
+        />
       </div>
 
       <button

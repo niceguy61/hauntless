@@ -68,6 +68,17 @@ fn walk_one<FDir, FFile>(
     });
 }
 
+/// 폴더 전체 크기와 파일 수를 병렬로 합산한다.
+pub fn dir_stats(path: &Path) -> (u64, u64) {
+    let size = AtomicU64::new(0);
+    let count = AtomicU64::new(0);
+    par_walk_dir(path, &AtomicBool::new(false), |_, _| true, |_, _, meta| {
+        size.fetch_add(meta.len(), Ordering::Relaxed);
+        count.fetch_add(1, Ordering::Relaxed);
+    });
+    (size.into_inner(), count.into_inner())
+}
+
 /// 파일 카운터: 진행률 표시용.
 #[derive(Default)]
 pub struct WalkCounter(pub AtomicU64);

@@ -1,6 +1,5 @@
 use serde::Serialize;
 use std::path::PathBuf;
-use walkdir::WalkDir;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct CacheTarget {
@@ -123,14 +122,7 @@ fn specs() -> Vec<Spec> {
 }
 
 fn dir_size(path: &PathBuf) -> u64 {
-    WalkDir::new(path)
-        .follow_links(false)
-        .into_iter()
-        .filter_map(Result::ok)
-        .filter(|e| e.file_type().is_file())
-        .filter_map(|e| e.metadata().ok())
-        .map(|m| m.len())
-        .sum()
+    crate::scanner::walk::dir_stats(path).0
 }
 
 pub fn scan() -> DevEnvScan {

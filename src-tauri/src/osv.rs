@@ -1,5 +1,7 @@
 use crate::deps::Dependency;
-use serde::Serialize;
+use futures_util::future::FutureExt;
+use futures_util::stream::{self, StreamExt};
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::cmp::Ordering;
 use std::collections::HashMap;
@@ -66,6 +68,7 @@ pub struct CveReport {
     pub duration_ms: u64,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 struct VulnDetail {
     aliases: Vec<String>,
     cve: Option<String>,
@@ -74,9 +77,73 @@ struct VulnDetail {
     fixed: Option<String>,
 }
 
-const BATCH_SIZE: usize = 200;
-const DETAIL_CAP: usize = 250;
-const CONCURRENCY: usize = 8;
+const API: &str = "https://api.osv.dev/v1";
+/// querybatch 한 번에 보내는 패키지 수 (API 한도는 1000).
+const BATCH_SIZE: usize = 250;
+const BATCH_CONCURRENCY: usize = 6;
+const DETAIL_CONCURRENCY: usize = 32;
+const ATTEMPTS: u32 = 3;
+
+/// 네트워크 오류, 429, 5xx는 잠시 후 다시 시도한다.
+async fn send_json(req: reqwest::RequestBuilder) -> Result<Value, String> {
+    let mut last = String::new();
+    for attempt in 0..ATTEMPTS {
+        if attempt > 0 {
+            let wait = Duration::from_millis(400 * 2u64.pow(attempt - 1));
+            let _ = tauri::async_runtime::spawn_blocking(move || std::thread::sleep(wait)).await;
+        }
+        let Some(r) = req.try_clone() else { break };
+        match r.send().await {
+            Ok(resp) if resp.status().is_success() => match resp.json().await {
+                Ok(v) => return Ok(v),
+                Err(e) => last = e.to_string(),
+            },
+            Ok(resp) => {
+                let st = resp.status();
+                last = format!("HTTP {st}");
+                if !st.is_server_error() && st.as_u16() != 429 {
+                    break;
+                }
+            }
+            Err(e) => last = e.to_string(),
+        }
+    }
+    Err(last)
+}
+
+/// 상세 정보 디스크 캐시. 취약점 목록 자체는 매번 OSV에 새로 묻고,
+/// 그 응답의 `modified`가 캐시와 같을 때만 상세를 재사용하므로 오래된 정보가 남지 않는다.
+#[derive(Default, Serialize, Deserialize)]
+struct DetailCache(HashMap<String, (String, VulnDetail)>);
+
+impl DetailCache {
+    // VulnDetail을 만드는 방식이 바뀌면 파일 이름의 버전을 올릴 것.
+    fn path() -> std::path::PathBuf {
+        crate::settings::settings_dir().join("osv-details-v1.json")
+    }
+
+    fn load() -> Self {
+        std::fs::read(Self::path())
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
+    }
+
+    fn get(&self, id: &str, modified: &str) -> Option<VulnDetail> {
+        let (m, d) = self.0.get(id)?;
+        (!modified.is_empty() && m == modified).then(|| d.clone())
+    }
+
+    fn save(&self) {
+        let path = Self::path();
+        let tmp = path.with_extension("tmp");
+        if let Ok(json) = serde_json::to_vec(self) {
+            if std::fs::write(&tmp, json).is_ok() {
+                let _ = std::fs::rename(&tmp, &path);
+            }
+        }
+    }
+}
 
 fn severity_rank(s: &Option<String>) -> u8 {
     match s.as_deref() {
@@ -88,14 +155,7 @@ fn severity_rank(s: &Option<String>) -> u8 {
     }
 }
 
-async fn fetch_detail(client: &reqwest::Client, id: &str) -> Option<VulnDetail> {
-    let url = format!("https://api.osv.dev/v1/vulns/{id}");
-    let resp = client.get(&url).send().await.ok()?;
-    if !resp.status().is_success() {
-        return None;
-    }
-    let v: Value = resp.json().await.ok()?;
-
+fn parse_detail(id: &str, v: &Value) -> VulnDetail {
     let mut aliases = Vec::new();
     let mut cve = None;
     if let Some(a) = v.get("aliases").and_then(|x| x.as_array()) {
@@ -148,13 +208,68 @@ async fn fetch_detail(client: &reqwest::Client, id: &str) -> Option<VulnDetail> 
         }
     }
 
-    Some(VulnDetail {
+    VulnDetail {
         aliases,
         cve,
         summary,
         severity,
         fixed,
-    })
+    }
+}
+
+/// 한 묶음의 패키지를 조회해 (패키지 번호, 취약점 id, modified)를 돌려준다.
+/// 일부 패키지에 next_page_token이 붙으면 그 패키지만 이어서 조회한다.
+async fn query_batch(
+    client: &reqwest::Client,
+    packages: &[(usize, &Dependency)],
+) -> Result<Vec<(usize, String, String)>, String> {
+    let mut out = Vec::new();
+    let mut todo: Vec<(usize, Value)> = packages
+        .iter()
+        .map(|(i, d)| {
+            (
+                *i,
+                json!({
+                    "package": { "name": d.name, "ecosystem": d.ecosystem },
+                    "version": d.version
+                }),
+            )
+        })
+        .collect();
+
+    while !todo.is_empty() {
+        let queries: Vec<&Value> = todo.iter().map(|(_, q)| q).collect();
+        let value = send_json(
+            client
+                .post(format!("{API}/querybatch"))
+                .json(&json!({ "queries": queries })),
+        )
+        .await?;
+        let results = value
+            .get("results")
+            .and_then(|r| r.as_array())
+            .filter(|r| r.len() == todo.len())
+            .ok_or("응답 형식이 올바르지 않습니다")?;
+
+        let mut next = Vec::new();
+        for ((i, query), res) in todo.iter().zip(results) {
+            for vul in res.get("vulns").and_then(|x| x.as_array()).into_iter().flatten() {
+                if let Some(id) = vul.get("id").and_then(|x| x.as_str()) {
+                    let modified = vul.get("modified").and_then(|x| x.as_str()).unwrap_or("");
+                    out.push((*i, id.to_string(), modified.to_string()));
+                }
+            }
+            if let Some(token) = res.get("next_page_token").and_then(|x| x.as_str()) {
+                if !token.is_empty() {
+                    let mut q = query.clone();
+                    q["page_token"] = json!(token);
+                    next.push((*i, q));
+                }
+            }
+        }
+        todo = next;
+    }
+    Ok(out)
 }
 
 pub async fn scan(deps: &[Dependency], manifests: Vec<String>) -> CveReport {
@@ -178,88 +293,91 @@ pub async fn scan(deps: &[Dependency], manifests: Vec<String>) -> CveReport {
         }
     };
 
+    // 여러 프로젝트가 같은 패키지를 쓰면 한 번만 조회하고 결과를 모두에 연결한다.
+    let mut index: HashMap<(&str, &str, &str), usize> = HashMap::new();
+    let mut packages: Vec<(usize, &Dependency)> = Vec::new();
+    let mut users: Vec<Vec<usize>> = Vec::new();
+    for (dep_index, d) in deps.iter().enumerate() {
+        let i = *index
+            .entry((&d.ecosystem, &d.name, &d.version))
+            .or_insert_with(|| {
+                packages.push((users.len(), d));
+                users.push(Vec::new());
+                users.len() - 1
+            });
+        users[i].push(dep_index);
+    }
+
+    // 퓨처를 먼저 Vec으로 모아야 tauri 커맨드의 Send 추론이 통과한다.
+    let mut batch_jobs = Vec::new();
+    for chunk in packages.chunks(BATCH_SIZE) {
+        batch_jobs.push(query_batch(&client, chunk).boxed());
+    }
+    let batches: Vec<_> = stream::iter(batch_jobs)
+        .buffered(BATCH_CONCURRENCY)
+        .collect()
+        .await;
+
     let mut pairs: Vec<(usize, String)> = Vec::new();
-
-    for (ci, chunk) in deps.chunks(BATCH_SIZE).enumerate() {
-        let base = ci * BATCH_SIZE;
-        let queries: Vec<Value> = chunk
-            .iter()
-            .map(|d| {
-                json!({
-                    "package": { "name": d.name, "ecosystem": d.ecosystem },
-                    "version": d.version
-                })
-            })
-            .collect();
-
-        let resp = match client
-            .post("https://api.osv.dev/v1/querybatch")
-            .json(&json!({ "queries": queries }))
-            .send()
-            .await
-        {
-            Ok(r) => r,
-            Err(e) => {
-                errors.push(format!("배치 질의 실패: {e}"));
-                continue;
-            }
-        };
-
-        let value: Value = match resp.json().await {
-            Ok(v) => v,
-            Err(e) => {
-                errors.push(format!("배치 응답 파싱 실패: {e}"));
-                continue;
-            }
-        };
-
-        if let Some(results) = value.get("results").and_then(|r| r.as_array()) {
-            for (i, res) in results.iter().enumerate() {
-                let dep_index = base + i;
-                if let Some(vulns) = res.get("vulns").and_then(|x| x.as_array()) {
-                    for vul in vulns {
-                        if let Some(id) = vul.get("id").and_then(|x| x.as_str()) {
-                            pairs.push((dep_index, id.to_string()));
-                        }
+    let mut unique_ids: Vec<(String, String)> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for (batch, chunk) in batches.into_iter().zip(packages.chunks(BATCH_SIZE)) {
+        match batch {
+            Ok(hits) => {
+                for (i, id, modified) in hits {
+                    pairs.extend(users[i].iter().map(|d| (*d, id.clone())));
+                    if seen.insert(id.clone()) {
+                        unique_ids.push((id, modified));
                     }
                 }
             }
+            Err(e) => errors.push(format!(
+                "패키지 {}개를 조회하지 못했습니다: {e}",
+                chunk.len()
+            )),
         }
     }
 
-    let mut unique_ids: Vec<String> = Vec::new();
-    {
-        let mut seen = std::collections::HashSet::new();
-        for (_, id) in &pairs {
-            if seen.insert(id.clone()) {
-                unique_ids.push(id.clone());
-            }
-        }
-    }
-
+    let mut cache = DetailCache::load();
     let mut details: HashMap<String, VulnDetail> = HashMap::new();
-    let to_fetch: Vec<String> = unique_ids.iter().take(DETAIL_CAP).cloned().collect();
-    let mut handles = Vec::new();
-
-    for id in to_fetch {
-        let c = client.clone();
-        let id2 = id.clone();
-        handles.push((
-            id,
-            tauri::async_runtime::spawn(async move { fetch_detail(&c, &id2).await }),
-        ));
-        if handles.len() >= CONCURRENCY {
-            for (id, h) in handles.drain(..) {
-                if let Ok(Some(d)) = h.await {
-                    details.insert(id, d);
-                }
+    let mut to_fetch: Vec<&(String, String)> = Vec::new();
+    for entry in &unique_ids {
+        match cache.get(&entry.0, &entry.1) {
+            Some(d) => {
+                details.insert(entry.0.clone(), d);
             }
+            None => to_fetch.push(entry),
         }
     }
-    for (id, h) in handles.drain(..) {
-        if let Ok(Some(d)) = h.await {
-            details.insert(id, d);
+
+    let mut detail_jobs = Vec::new();
+    for (id, modified) in to_fetch {
+        let req = client.get(format!("{API}/vulns/{id}"));
+        detail_jobs.push(async move { (id, modified, send_json(req).await) }.boxed());
+    }
+    let fetched: Vec<_> = stream::iter(detail_jobs)
+        .buffer_unordered(DETAIL_CONCURRENCY)
+        .collect()
+        .await;
+
+    let mut failed = 0usize;
+    let mut dirty = false;
+    for (id, modified, res) in fetched {
+        match res {
+            Ok(v) => {
+                let d = parse_detail(id, &v);
+                cache.0.insert(id.clone(), (modified.clone(), d.clone()));
+                details.insert(id.clone(), d);
+                dirty = true;
+            }
+            Err(_) => failed += 1,
         }
+    }
+    if dirty {
+        cache.save();
+    }
+    if failed > 0 {
+        errors.push(format!("취약점 {failed}개의 상세 정보를 받지 못했습니다."));
     }
 
     let mut findings: Vec<VulnFinding> = pairs
@@ -296,5 +414,26 @@ pub async fn scan(deps: &[Dependency], manifests: Vec<String>) -> CveReport {
         findings,
         errors,
         duration_ms: start.elapsed().as_millis() as u64,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cache_is_used_only_when_modified_matches() {
+        let d = parse_detail(
+            "GHSA-x",
+            &json!({"aliases": ["CVE-1"], "summary": "s", "database_specific": {"severity": "high"}}),
+        );
+        assert_eq!(d.cve.as_deref(), Some("CVE-1"));
+        assert_eq!(d.severity.as_deref(), Some("HIGH"));
+        let mut c = DetailCache::default();
+        c.0.insert("GHSA-x".into(), ("t1".into(), d.clone()));
+        assert_eq!(c.get("GHSA-x", "t1"), Some(d));
+        assert_eq!(c.get("GHSA-x", "t2"), None);
+        assert_eq!(c.get("GHSA-x", ""), None);
+        assert_eq!(c.get("GHSA-y", "t1"), None);
     }
 }
