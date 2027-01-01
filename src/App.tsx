@@ -8,6 +8,7 @@ import {
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  ChartPie,
   Radar,
   Archive,
   Ghost,
@@ -53,13 +54,14 @@ import { SettingsPanel } from "./components/SettingsPanel";
 import { ThreatsDialog } from "./components/ThreatsDialog";
 import { CvePanel } from "./components/CvePanel";
 import { SecretPanel } from "./components/SecretPanel";
+import { SpacePanel } from "./components/SpacePanel";
 import { DevPanel } from "./components/DevPanel";
 import { DashboardPanel } from "./components/DashboardPanel";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { CommandPalette, type Command } from "./components/CommandPalette";
 import { I18nContext, translate, useI18n, type Lang } from "./i18n";
 
-type View = "dashboard" | "scan" | "quarantine" | "cve" | "secrets" | "dev" | "settings";
+type View = "dashboard" | "scan" | "space" | "quarantine" | "cve" | "secrets" | "dev" | "settings";
 type Stage = "idle" | "scanning" | "review" | "result";
 type Filter = "all" | RiskLevel;
 type SortKey = "risk" | "size" | "name";
@@ -315,6 +317,7 @@ export default function App() {
   const commands: Command[] = [
     { id: "dash", label: t("nav.dashboard"), icon: <LayoutDashboard size={16} />, run: () => setView("dashboard") },
     { id: "scan", label: t("nav.scan"), icon: <Radar size={16} />, run: () => setView("scan") },
+    { id: "space", label: t("nav.space"), icon: <ChartPie size={16} />, run: () => setView("space") },
     { id: "quar", label: t("nav.quarantine"), icon: <Archive size={16} />, run: () => { setView("quarantine"); loadQuarantine(); } },
     { id: "cve", label: t("nav.cve"), icon: <ShieldAlert size={16} />, run: () => setView("cve") },
     { id: "secrets", label: t("nav.secrets"), icon: <KeyRound size={16} />, run: () => setView("secrets") },
@@ -378,6 +381,13 @@ export default function App() {
                 ? selectedRoots.join("  ")
                 : t("scope.profile", { path: profile || "..." })
             }
+          />
+        ) : view === "space" ? (
+          <SpacePanel
+            drives={drives}
+            selectedRoots={selectedRoots}
+            exclusions={appSettings?.exclusions ?? []}
+            onRootsChange={onSetRoots}
           />
         ) : view === "secrets" ? (
           <SecretPanel
@@ -638,6 +648,7 @@ function Sidebar({
   const items: { key: View; label: string; icon: typeof Radar }[] = [
     { key: "dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
     { key: "scan", label: t("nav.scan"), icon: Radar },
+    { key: "space", label: t("nav.space"), icon: ChartPie },
     { key: "quarantine", label: t("nav.quarantine"), icon: Archive },
     { key: "cve", label: t("nav.cve"), icon: ShieldAlert },
     { key: "secrets", label: t("nav.secrets"), icon: KeyRound },

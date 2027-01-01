@@ -15,6 +15,8 @@ pub struct AppState {
     pub secret_cancel: Arc<Mutex<Arc<AtomicBool>>>,
     pub projects: Arc<Mutex<HashMap<String, Ghost>>>,
     pub project_cancel: Arc<Mutex<Arc<AtomicBool>>>,
+    pub space: Arc<Mutex<crate::space::SpaceMap>>,
+    pub space_cancel: Arc<Mutex<Arc<AtomicBool>>>,
 }
 
 fn resolve_profile(profile: Option<&str>) -> PathBuf {
@@ -384,6 +386,69 @@ pub fn cancel_secret_scan(state: State<'_, AppState>) {
     if let Ok(flag) = state.secret_cancel.lock() {
         flag.store(true, std::sync::atomic::Ordering::Relaxed);
     }
+}
+
+#[tauri::command]
+pub async fn space_scan(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    roots: Option<Vec<String>>,
+) -> Result<crate::space::SpaceReport, String> {
+    let roots: Vec<PathBuf> = match roots {
+        Some(r) if !r.is_empty() => r.into_iter().map(PathBuf::from).collect(),
+        _ => vec![resolve_profile(None)],
+    };
+    crate::settings::check_roots(&roots)?;
+    let exclusions = crate::settings::load().exclusions;
+    let flag = Arc::new(AtomicBool::new(false));
+    *state.space_cancel.lock().map_err(|e| e.to_string())? = flag.clone();
+
+    let (map, report) = tauri::async_runtime::spawn_blocking(move || {
+        let db = crate::space::db_path();
+        crate::space::scan(&roots, &exclusions, &flag, &db, |files, bytes, path| {
+            let _ = app.emit(
+                "space-progress",
+                serde_json::json!({ "files": files, "bytes": bytes, "current_path": path }),
+            );
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    *state.space.lock().map_err(|e| e.to_string())? = map;
+    Ok(report)
+}
+
+#[tauri::command]
+pub fn cancel_space_scan(state: State<'_, AppState>) {
+    if let Ok(flag) = state.space_cancel.lock() {
+        flag.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+#[tauri::command]
+pub fn space_view(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<crate::space::SpaceView, String> {
+    let map = state.space.lock().map_err(|e| e.to_string())?;
+    map.view(&path)
+        .ok_or_else(|| msg!("검사 결과에 없는 폴더입니다.", "This folder is not in the scan result."))
+}
+
+#[tauri::command]
+pub async fn space_changes(
+    state: State<'_, AppState>,
+) -> Result<Vec<crate::space::SpaceChange>, String> {
+    let map = state.space.lock().map_err(|e| e.to_string())?;
+    Ok(map.changes())
+}
+
+/// 비교할 지난 검사를 바꾼다.
+#[tauri::command]
+pub async fn space_compare(state: State<'_, AppState>, at: i64) -> Result<(), String> {
+    let mut map = state.space.lock().map_err(|e| e.to_string())?;
+    map.compare(&crate::space::db_path(), at);
+    Ok(())
 }
 
 #[tauri::command]

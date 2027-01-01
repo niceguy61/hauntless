@@ -23,6 +23,10 @@ import type {
   SecretProgress,
   SecretReport,
   Settings,
+  SpaceChange,
+  SpaceProgress,
+  SpaceReport,
+  SpaceView,
   SystemStats,
   ThreatResult,
   ToolInfo,
@@ -167,6 +171,13 @@ export const api = {
       }),
     ),
 
+  spaceScan: (roots: string[]) =>
+    invoke<SpaceReport>("space_scan", { roots: roots.length > 0 ? roots : null }),
+  cancelSpaceScan: () => invoke<void>("cancel_space_scan"),
+  spaceView: (path: string) => invoke<SpaceView>("space_view", { path }),
+  spaceChanges: () => invoke<SpaceChange[]>("space_changes"),
+  spaceCompare: (at: number) => invoke<void>("space_compare", { at }),
+
   projectScan: (roots: string[]) =>
     invoke<ProjectReport>("project_scan", { roots: roots.length > 0 ? roots : null }),
   cancelProjectScan: () => invoke<void>("cancel_project_scan"),
@@ -211,6 +222,10 @@ export function onSecretProgress(cb: (p: SecretProgress) => void) {
 /** 진행 상황의 모양은 비밀키 검사와 같고, files는 확인한 폴더 수다. */
 export function onProjectProgress(cb: (p: SecretProgress) => void) {
   return listen<SecretProgress>("project-progress", (e) => cb(e.payload));
+}
+
+export function onSpaceProgress(cb: (p: SpaceProgress) => void) {
+  return listen<SpaceProgress>("space-progress", (e) => cb(e.payload));
 }
 
 export function formatBytes(bytes: number, digits = 1): string {

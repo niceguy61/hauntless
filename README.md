@@ -35,6 +35,7 @@
 
 - **Cleans up leftovers:** finds data folders of uninstalled apps, broken shortcuts, old temp files and large files you forgot about.
 - **Checks security:** finds known vulnerabilities, malicious packages and secrets written in plain text.
+- **Maps disk space:** shows the size of every folder and what grew since an earlier scan.
 - **Tidies dev environments:** clears npm, pip, Cargo and other caches, build folders of projects you no longer touch, and unused Docker data.
 
 Every file it finds comes with a risk level and the reason it was flagged. By default, files you remove go to quarantine first, so you can restore them anytime.
@@ -181,6 +182,7 @@ src-tauri/src/
   deps.rs osv.rs     reads dependency files, looks up vulnerabilities
   origin.rs autofix.rs   traces origins, applies patches
   secrets.rs         finds exposed secrets
+  space.rs           measures folders and compares scans
   projects.rs        finds project build folders
   dev_env.rs docker.rs   cleans caches and Docker
   ai/                AI explanations (subscription CLI, API key, custom endpoint)

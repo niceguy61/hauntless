@@ -19,6 +19,7 @@ mod scanner;
 mod secrets;
 mod settings;
 mod shell;
+mod space;
 mod system;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -60,6 +61,11 @@ pub fn run() {
             commands::cve_scan,
             commands::secret_scan,
             commands::cancel_secret_scan,
+            commands::space_scan,
+            commands::cancel_space_scan,
+            commands::space_view,
+            commands::space_changes,
+            commands::space_compare,
             commands::project_scan,
             commands::cancel_project_scan,
             commands::delete_projects,

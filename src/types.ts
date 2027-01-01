@@ -25,6 +25,49 @@ export interface Ghost {
   modified: number | null;
 }
 
+export interface SpaceReport {
+  size: number;
+  files: number;
+  unreadable: number;
+  cancelled: boolean;
+  duration_ms: number;
+  /** 비교할 수 있는 지난 검사 시각 (최신순). */
+  snapshots: number[];
+  compared_to: number | null;
+}
+
+export interface SpaceItem {
+  name: string;
+  path: string;
+  size: number;
+  files: number;
+  is_dir: boolean;
+  /** 지난 검사보다 늘거나 준 크기. 비교 대상이 없거나 파일이면 null. */
+  delta: number | null;
+}
+
+export interface SpaceView {
+  /** 빈 문자열이면 선택한 폴더들을 모은 최상위. */
+  path: string;
+  size: number;
+  files: number;
+  delta: number | null;
+  items: SpaceItem[];
+  rest: number;
+}
+
+export interface SpaceChange {
+  path: string;
+  delta: number;
+  gone: boolean;
+}
+
+export interface SpaceProgress {
+  files: number;
+  bytes: number;
+  current_path: string;
+}
+
 export interface ScanResult {
   ghosts: Ghost[];
   /** 단계 이름은 `phase.*` 문구의 키. */
