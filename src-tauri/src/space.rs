@@ -464,7 +464,10 @@ mod tests {
         std::fs::remove_dir_all(root.join("gone")).unwrap();
         let (map, rep) = run(&root, &db, &[], false);
         assert!(rep.compared_to.is_some());
-        let p = |s: &str| root.join(s).to_string_lossy().to_string();
+        // 앱이 만드는 경로처럼 운영체제의 구분자로 맞춘다.
+        let p = |s: &str| {
+            root.join(s).components().collect::<PathBuf>().to_string_lossy().to_string()
+        };
         let want = |s: &str, d: i64, gone| SpaceChange { path: p(s), delta: d * MB as i64, gone };
         assert_eq!(
             map.changes(),
