@@ -135,22 +135,15 @@ export function ScanningView({
       </div>
 
       <p className="mt-8 text-sm font-medium text-proton">
-        {progress?.phase ?? t("scan.preparing")}
+        {progress?.phase || t("scan.preparing")}
       </p>
       <div className="mt-2 flex h-6 items-center gap-2 text-sm text-muted">
         <span className="text-xl">👻</span>
-        {t("scan.found")}{" "}
-        <span className="font-bold tabular-nums text-ink">
-          {progress?.found ?? 0}
-        </span>
-        개
+        {t("scan.found", { n: progress?.found ?? 0 })}
         {(progress?.scanned_files ?? 0) > 0 && (
           <>
             <span className="text-line">·</span>
-            {t("scan.scanned")}{" "}
-            <span className="font-bold tabular-nums text-ink">
-              {progress?.scanned_files.toLocaleString()}
-            </span>
+            {t("scan.scanned", { n: progress?.scanned_files ?? 0 })}
           </>
         )}
       </div>

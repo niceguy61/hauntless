@@ -112,7 +112,7 @@ export function SettingsPanel({
               <button
                 onClick={() => onRemoveExclusion(ex)}
                 className="ml-auto flex h-7 w-7 items-center justify-center rounded-lg text-faint transition-colors hover:bg-danger/10 hover:text-danger"
-                title="제외 목록에서 제거"
+                title={t("settings.exclusions.remove")}
               >
                 <X size={15} />
               </button>

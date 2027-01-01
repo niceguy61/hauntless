@@ -127,7 +127,7 @@ pub fn process(
                 path: ghost.path.clone(),
                 size: ghost.size,
                 ok: false,
-                message: "보호된 시스템 경로입니다. 건너뜁니다.".to_string(),
+                message: msg!("보호된 시스템 경로입니다. 건너뜁니다.", "Protected system path. Skipped."),
             });
             continue;
         }
@@ -137,7 +137,7 @@ pub fn process(
                 path: ghost.path.clone(),
                 size: 0,
                 ok: true,
-                message: "이미 사라졌습니다.".to_string(),
+                message: msg!("이미 사라졌습니다.", "Already gone."),
             });
             continue;
         }
@@ -157,13 +157,13 @@ pub fn process(
                         is_dir: ghost.is_dir,
                         kind: format!("{:?}", ghost.kind),
                     });
-                    Ok("격리함으로 이동했습니다.".to_string())
+                    Ok(msg!("격리함으로 이동했습니다.", "Moved to Quarantine."))
                 }
                 Err(e) => Err(e.to_string()),
             }
         } else {
             remove_path(&src)
-                .map(|_| "영구 삭제했습니다.".to_string())
+                .map(|_| msg!("영구 삭제했습니다.", "Permanently deleted."))
                 .map_err(|e| e.to_string())
         };
 
@@ -185,7 +185,7 @@ pub fn process(
                     path: ghost.path.clone(),
                     size: ghost.size,
                     ok: false,
-                    message: format!("실패: {msg}"),
+                    message: msg!("실패: {msg}", "Failed: {msg}"),
                 });
             }
         }
@@ -249,9 +249,9 @@ pub fn list_quarantine() -> Vec<crate::models::QuarantineEntry> {
 pub fn restore(scan_id: &str) -> Result<u64, String> {
     let dir = quarantine_root().join(scan_id);
     let text = fs::read_to_string(dir.join("manifest.json"))
-        .map_err(|e| format!("manifest를 읽을 수 없습니다: {e}"))?;
+        .map_err(|e| msg!("manifest를 읽을 수 없습니다: {e}", "Could not read the manifest: {e}"))?;
     let manifest: Manifest =
-        serde_json::from_str(&text).map_err(|e| format!("manifest 파싱 실패: {e}"))?;
+        serde_json::from_str(&text).map_err(|e| msg!("manifest 파싱 실패: {e}", "Could not parse the manifest: {e}"))?;
 
     let mut restored = 0u64;
     let mut failed = 0u64;
@@ -272,7 +272,7 @@ pub fn restore(scan_id: &str) -> Result<u64, String> {
     }
     // 되돌리지 못한 파일이 남아 있으면 격리 폴더를 지우지 않는다.
     if failed > 0 {
-        return Err(format!("{failed}개 항목을 복구하지 못해 격리함에 남겨 두었습니다."));
+        return Err(msg!("{failed}개 항목을 복구하지 못해 격리함에 남겨 두었습니다.", "Some items could not be restored and were kept in Quarantine: {failed}"));
     }
     let _ = fs::remove_dir_all(&dir);
     Ok(restored)

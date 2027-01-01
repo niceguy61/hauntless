@@ -45,6 +45,7 @@ fn default_llm_maxtok() -> u32 {
     2560
 }
 
+/// 언어 항목이 없던 이전 설정 파일은 한국어로 쓰던 것이다. 새로 만드는 설정은 시스템 언어를 따른다.
 fn default_language() -> String {
     "ko".to_string()
 }
@@ -55,7 +56,7 @@ impl Default for Settings {
             exclusions: default_exclusions(),
             large_file_threshold_mb: 100,
             scan_roots: Vec::new(),
-            language: "ko".to_string(),
+            language: crate::lang::system().to_string(),
             ai_provider: "nvidia".to_string(),
             ai_models: BTreeMap::new(),
             llm_base_url: String::new(),
@@ -179,7 +180,7 @@ pub fn check_roots(roots: &[PathBuf]) -> Result<(), String> {
     if missing.is_empty() {
         Ok(())
     } else {
-        Err(format!("열 수 없는 폴더입니다: {}", missing.join(", ")))
+        Err(msg!("열 수 없는 폴더입니다: {}", "Cannot open folder: {}", missing.join(", ")))
     }
 }
 

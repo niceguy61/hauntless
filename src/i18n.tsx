@@ -2,6 +2,8 @@ import { createContext, useContext } from "react";
 
 export type Lang = "ko" | "en";
 
+export const LOCALE: Record<Lang, string> = { ko: "ko-KR", en: "en-US" };
+
 type Dict = Record<string, string>;
 
 const ko: Dict = {
@@ -29,6 +31,8 @@ const ko: Dict = {
   "idle.profileOnly": "프로필만",
   "idle.driveWarn": "전체 드라이브 전수 검색은 시간이 더 걸립니다.",
   "idle.scan": "고스트 스캔 시작",
+  "idle.last": "최근 스캔: 고스트 {n}마리 · {size}",
+  "idle.lastClean": "최근 스캔: 깨끗합니다 ✨",
 
   "scope.addFolder": "폴더 선택",
   "scope.pickTitle": "스캔할 폴더 선택 (여러 개 가능)",
@@ -37,14 +41,19 @@ const ko: Dict = {
   "scope.excludedWarn":
     "{path} 폴더는 예외 목록에 있어 스캔되지 않습니다. 설정에서 예외를 해제하세요.",
   "scope.profile": "프로필 ({path})",
+  "scope.checking": "확인 중...",
 
   "scan.scanning": "스캔 중",
-  "scan.found": "지금까지 발견:",
-  "scan.scanned": "검사한 파일",
+  "scan.found": "지금까지 {n}개 발견",
+  "scan.scanned": "파일 {n}개 검사",
   "scan.cancel": "스캔 중지",
   "scan.preparing": "준비 중...",
+  "scan.failed": "스캔 실패: {error}",
 
   "review.found": "고스트 {n}마리 발견",
+  "review.count": "{n}개",
+  "view.list": "목록",
+  "view.map": "트리맵",
   "review.reclaim": "회수 가능",
   "review.selectSafe": "안전 항목 선택",
   "review.selectAll": "전체 선택",
@@ -67,6 +76,7 @@ const ko: Dict = {
 
   "action.selected": "선택:",
   "action.exorcise": "고스트 퇴치",
+  "action.failed": "퇴치 실패: {error}",
 
   "confirm.title": "{n}마리의 고스트를 퇴치합니다",
   "confirm.summary": "합계 {size} · {files}개 파일",
@@ -117,8 +127,9 @@ const ko: Dict = {
   "settings.exclusions.title": "예외 폴더 (스캔 제외)",
   "settings.exclusions.add": "폴더 추가",
   "settings.exclusions.empty": "등록된 예외 폴더가 없습니다.",
+  "settings.exclusions.remove": "제외 목록에서 제거",
   "settings.language.title": "언어 (Language)",
-  "settings.language.desc": "인터페이스 언어를 선택합니다. 기본은 한국어입니다.",
+  "settings.language.desc": "화면 언어를 고릅니다.",
   "settings.language.ko": "한국어",
   "settings.language.en": "English",
   "settings.language.saved": "언어를 저장했습니다.",
@@ -167,6 +178,9 @@ const ko: Dict = {
   "quar.empty": "격리된 고스트가 없습니다.",
   "quar.itemCount": "{n}개 항목",
   "quar.restore": "복구",
+  "quar.restored": "{n}개 항목을 복구했습니다.",
+  "quar.restoreFailed": "복구 실패: {error}",
+  "quar.purged": "영구 삭제했습니다.",
   "quar.purge": "영구 삭제",
   "quar.purgeTitle": "격리함에서 완전 삭제할까요?",
   "quar.purgeBody": "{n}개 항목 · {size} 을(를) 영구 삭제합니다. 이 작업은 되돌릴 수 없습니다.",
@@ -261,12 +275,12 @@ const ko: Dict = {
   "dev.yes": "예",
   "dev.confirmCleanAllTitle": "캐시 {n}개를 정리할까요?",
   "dev.confirmCleanAllBody": "예상 절감량 {size}. 각 도구의 공식 정리 명령을 실행합니다.",
-  "dev.confirmCleanOneTitle": "'{label}' 캐시를 정리할까요?",
+  "dev.confirmCleanOneTitle": "'{label}' 항목을 정리할까요?",
   "dev.confirmCleanOneBodyCmd": "실행: {cmd}",
   "dev.confirmCleanOneBodyManual": "자동 정리 미지원 항목입니다. 직접 삭제하세요.",
   "dev.confirmDockerStartTitle": "Docker Desktop을 시작할까요?",
   "dev.confirmDockerStartBody": "Docker Desktop을 실행하고 데몬이 준비될 때까지 기다립니다 (최대 150초).",
-  "dev.confirmPruneTitle": "Docker {label} 정리할까요?",
+  "dev.confirmPruneTitle": "Docker {label}를 할까요?",
   "dev.confirmPruneBody": "사용하지 않는 항목을 제거합니다. 볼륨(데이터)은 제거하지 않습니다.",
   "dev.cleaned": "캐시 정리를 완료했습니다.",
   "dev.preview": "정리 대상",
@@ -304,6 +318,7 @@ const ko: Dict = {
   "dash.noGpu": "GPU 없음",
   "dash.disks": "디스크",
   "dash.used": "{v}% 사용",
+  "dash.free": "{size} 남음",
   "dash.history": "최근 정리 이력",
   "dash.refresh": "새로고침",
   "dash.noHistory": "아직 기록된 정리 이력이 없습니다. 고스트 퇴치·캐시 정리·취약점 패치 시 자동 기록됩니다.",
@@ -342,6 +357,12 @@ const ko: Dict = {
   "ghost.aiExplain": "AI 해설",
   "ghost.open": "열기",
   "ghost.files": "{n}개 파일",
+  "date.unknown": "알 수 없음",
+  "date.today": "오늘",
+  "date.yesterday": "어제",
+  "date.daysAgo": "{n}일 전",
+  "date.monthsAgo": "{n}개월 전",
+  "date.yearsAgo": "{n}년 전",
   "ghost.aiTitle": "AI 해설",
   "ghost.aiLoading": "AI가 분석 중...",
 };
@@ -364,13 +385,15 @@ const en: Dict = {
 
   "idle.title": "Hunt down the",
   "idle.titleGhost": "ghosts",
-  "idle.title2": "hiding on your PC",
+  "idle.title2": " hiding on your PC",
   "idle.desc":
     "Scans your whole profile for leftover folders that linger after uninstalls, broken shortcuts, and abandoned large files.",
   "idle.scope": "Scan scope",
   "idle.profileOnly": "Profile only",
   "idle.driveWarn": "A full-drive scan takes longer.",
   "idle.scan": "Start ghost scan",
+  "idle.last": "Last scan: {n} {n|ghost|ghosts} · {size}",
+  "idle.lastClean": "Last scan: all clean ✨",
 
   "scope.addFolder": "Choose folders",
   "scope.pickTitle": "Choose folders to scan (multiple allowed)",
@@ -379,14 +402,19 @@ const en: Dict = {
   "scope.excludedWarn":
     "{path} is on the exclusion list and will not be scanned. Remove the exclusion in Settings.",
   "scope.profile": "Profile ({path})",
+  "scope.checking": "Checking...",
 
   "scan.scanning": "Scanning",
-  "scan.found": "Found so far:",
-  "scan.scanned": "scanned",
+  "scan.found": "{n} found so far",
+  "scan.scanned": "{n} {n|file|files} scanned",
   "scan.cancel": "Stop scan",
   "scan.preparing": "Preparing...",
+  "scan.failed": "Scan failed: {error}",
 
-  "review.found": "Found {n} ghosts",
+  "review.found": "Found {n} {n|ghost|ghosts}",
+  "review.count": "{n} {n|item|items}",
+  "view.list": "List",
+  "view.map": "Treemap",
   "review.reclaim": "Reclaimable",
   "review.selectSafe": "Select safe",
   "review.selectAll": "Select all",
@@ -409,13 +437,14 @@ const en: Dict = {
 
   "action.selected": "Selected:",
   "action.exorcise": "Exorcise",
+  "action.failed": "Could not exorcise: {error}",
 
-  "confirm.title": "Exorcise {n} ghosts",
-  "confirm.summary": "Total {size} · {files} files",
+  "confirm.title": "Exorcise {n} {n|ghost|ghosts}",
+  "confirm.summary": "Total {size} · {files} {files|file|files}",
   "confirm.quarantineNote":
     "The default is quarantine, not delete. Items move to Quarantine and can be restored anytime.",
   "confirm.preview": "Items to remove",
-  "confirm.dangerWarn": "{n} risky item(s) included. Please review carefully.",
+  "confirm.dangerWarn": "{n} risky {n|item|items} included. Please review carefully.",
   "confirm.permanent": "Permanent delete (irreversible)",
   "confirm.permanentHint": "Skips quarantine and deletes immediately. Choose carefully.",
   "confirm.cancel": "Cancel",
@@ -458,8 +487,9 @@ const en: Dict = {
   "settings.exclusions.title": "Excluded folders",
   "settings.exclusions.add": "Add folder",
   "settings.exclusions.empty": "No excluded folders.",
+  "settings.exclusions.remove": "Remove from excluded folders",
   "settings.language.title": "Language",
-  "settings.language.desc": "Choose the interface language. Default is Korean.",
+  "settings.language.desc": "Choose the interface language.",
   "settings.language.ko": "한국어",
   "settings.language.en": "English",
   "settings.language.saved": "Language saved.",
@@ -506,11 +536,14 @@ const en: Dict = {
   "quar.desc": "Exorcised ghosts are kept safely here. Restore anytime.",
   "quar.refresh": "Refresh",
   "quar.empty": "No quarantined ghosts.",
-  "quar.itemCount": "{n} items",
+  "quar.itemCount": "{n} {n|item|items}",
   "quar.restore": "Restore",
+  "quar.restored": "Restored {n} {n|item|items}.",
+  "quar.restoreFailed": "Could not restore: {error}",
+  "quar.purged": "Permanently deleted.",
   "quar.purge": "Delete",
   "quar.purgeTitle": "Delete from quarantine?",
-  "quar.purgeBody": "{n} items · {size} will be permanently deleted. This cannot be undone.",
+  "quar.purgeBody": "{n} {n|item|items} · {size} will be permanently deleted. This cannot be undone.",
   "quar.purgeYes": "Delete permanently",
 
   "secret.title": "Exposed secrets",
@@ -518,8 +551,8 @@ const en: Dict = {
     "Finds API keys, tokens and passwords written in files. Everything stays on this PC and values are masked.",
   "secret.skips":
     "Not checked: library and cache folders (node_modules, .git, target, venv, .terraform, AppData, etc.), files over 2 MB, binaries such as images and archives, and past Git history.",
-  "secret.progress": "{n} files checked, {f} found",
-  "secret.summary": "{n} found in {files} files ({s}s)",
+  "secret.progress": "{n} {n|file|files} checked, {f} found",
+  "secret.summary": "{n} found in {files} {files|file|files} ({s}s)",
   "secret.cancelled": "Stopped early, so only some files were checked.",
   "secret.notRead": "Files not read: {large} over 2 MB, {err} could not be opened",
   "secret.none": "No exposed secrets found.",
@@ -551,7 +584,7 @@ const en: Dict = {
   "cve.noManifest": "No dependency files found.",
   "cve.noManifestHint": "Scans package-lock.json, requirements.txt, Cargo.lock, etc. Try choosing a different folder above.",
   "cve.none": "No known vulnerabilities.",
-  "cve.checked": "{n} dependencies checked",
+  "cve.checked": "{n} {n|dependency|dependencies} checked",
   "cve.updateTo": "→ update to {v} or later",
   "cve.fixedIn": "Fixed in: {v}+",
   "cve.trace": "Trace origin",
@@ -600,14 +633,14 @@ const en: Dict = {
   "dev.noWsl": "No WSL distros.",
   "dev.no": "No",
   "dev.yes": "Yes",
-  "dev.confirmCleanAllTitle": "Clean {n} caches?",
+  "dev.confirmCleanAllTitle": "Clean {n} {n|cache|caches}?",
   "dev.confirmCleanAllBody": "Estimated saving {size}. Runs each tool's official clean command.",
-  "dev.confirmCleanOneTitle": "Clean the '{label}' cache?",
+  "dev.confirmCleanOneTitle": "Clean '{label}'?",
   "dev.confirmCleanOneBodyCmd": "Runs: {cmd}",
   "dev.confirmCleanOneBodyManual": "Auto-clean not supported. Delete manually.",
   "dev.confirmDockerStartTitle": "Start Docker Desktop?",
   "dev.confirmDockerStartBody": "Launches Docker Desktop and waits for the daemon (up to 150s).",
-  "dev.confirmPruneTitle": "Prune Docker {label}?",
+  "dev.confirmPruneTitle": "Docker: {label}?",
   "dev.confirmPruneBody": "Removes unused items. Volumes (data) are not removed.",
   "dev.cleaned": "Cache cleanup complete.",
   "dev.preview": "Items to clean",
@@ -641,10 +674,11 @@ const en: Dict = {
   "dash.live": "Live stats",
   "dash.show": "Show",
   "dash.hide": "Hide",
-  "dash.cores": "{n} cores",
+  "dash.cores": "{n} {n|core|cores}",
   "dash.noGpu": "No GPU",
   "dash.disks": "Disks",
   "dash.used": "{v}% used",
+  "dash.free": "{size} free",
   "dash.history": "Recent cleanup history",
   "dash.refresh": "Refresh",
   "dash.noHistory": "No cleanup history yet. Ghost exorcise, cache cleanup, and CVE patches are recorded automatically.",
@@ -661,8 +695,8 @@ const en: Dict = {
   "threat.heuristicNote": "Heuristic scan (double extensions, suspicious keywords, executables in temp) always runs.",
   "threat.scanning": "Scanning...",
   "threat.none": "No threats found.",
-  "threat.done": "{n} items scanned",
-  "threat.found": "{n} need attention",
+  "threat.done": "{n} {n|item|items} scanned",
+  "threat.found": "{n} {n|needs|need} attention",
   "threat.threat": "Threat",
   "threat.suspicious": "Suspicious",
   "threat.close": "Close",
@@ -682,7 +716,13 @@ const en: Dict = {
   "risk.danger": "Not recommended",
   "ghost.aiExplain": "AI explain",
   "ghost.open": "Open",
-  "ghost.files": "{n} files",
+  "ghost.files": "{n} {n|file|files}",
+  "date.unknown": "unknown",
+  "date.today": "today",
+  "date.yesterday": "yesterday",
+  "date.daysAgo": "{n}d ago",
+  "date.monthsAgo": "{n}mo ago",
+  "date.yearsAgo": "{n}y ago",
   "ghost.aiTitle": "AI explanation",
   "ghost.aiLoading": "AI is analyzing...",
 };
@@ -694,13 +734,15 @@ export function translate(
   key: string,
   vars?: Record<string, string | number>,
 ): string {
-  let s = dicts[lang]?.[key] ?? dicts.ko[key] ?? key;
-  if (vars) {
-    for (const [k, v] of Object.entries(vars)) {
-      s = s.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
-    }
-  }
-  return s;
+  const text = dicts[lang]?.[key] ?? dicts.ko[key] ?? key;
+  if (!vars) return text;
+  // {n} 은 값으로, {n|item|items} 는 값이 1이면 앞의 말, 아니면 뒤의 말로 바꾼다.
+  return text.replace(/\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g, (raw, name, one, many) => {
+    const v = vars[name];
+    if (v === undefined) return raw;
+    const value = typeof v === "number" ? v.toLocaleString(LOCALE[lang]) : v;
+    return one === undefined ? value : value === "1" ? one : many;
+  });
 }
 
 export interface I18n {

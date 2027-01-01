@@ -51,7 +51,7 @@ export function ConfirmDialog({
               <p className="mt-1 text-sm text-muted">
                 {t("confirm.summary", {
                   size: formatBytes(total),
-                  files: files.toLocaleString(),
+                  files,
                 })}
               </p>
             </div>

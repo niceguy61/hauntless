@@ -65,6 +65,9 @@ type SortKey = "risk" | "size" | "name";
 
 const RISK_ORDER: RiskLevel[] = ["safe", "caution", "danger"];
 
+const firstLang: Lang =
+  (localStorage.getItem("lang") ?? navigator.language).startsWith("ko") ? "ko" : "en";
+
 export default function App() {
   const [view, setView] = useState<View>("dashboard");
   const [stage, setStage] = useState<Stage>("idle");
@@ -80,7 +83,7 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [layoutMode, setLayoutMode] = useState<"list" | "map">("list");
   const [quarantine, setQuarantine] = useState<QuarantineEntry[]>([]);
-  const [lastSummary, setLastSummary] = useState<string | null>(null);
+  const [lastScan, setLastScan] = useState<{ count: number; size: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
@@ -92,6 +95,17 @@ export default function App() {
   const [threatResults, setThreatResults] = useState<ThreatResult[] | null>(null);
   const [threatError, setThreatError] = useState<string | null>(null);
   const [defenderOk, setDefenderOk] = useState(false);
+
+  // 설정을 읽기 전 첫 화면에는 지난번에 쓴 언어를 쓴다.
+  const lang: Lang = appSettings ? (appSettings.language === "en" ? "en" : "ko") : firstLang;
+  const t = useCallback(
+    (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars),
+    [lang],
+  );
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    if (appSettings) localStorage.setItem("lang", lang);
+  }, [lang, appSettings]);
 
   const updater = useUpdater();
   const scanRef = useRef(false);
@@ -146,7 +160,7 @@ export default function App() {
     scanRef.current = true;
     setView("scan");
     setStage("scanning");
-    setProgress({ phase: "준비 중...", current_path: "", scanned_files: 0, found: 0, percent: 0 });
+    setProgress({ phase: "", current_path: "", scanned_files: 0, found: 0, percent: 0 });
     setGhosts([]);
     setSelected(new Set());
     setReport(null);
@@ -155,24 +169,22 @@ export default function App() {
         profile || undefined,
         appSettings?.large_file_threshold_mb,
         selectedRoots,
-        appSettings?.language === "en" ? "en" : "ko",
+        lang,
       );
       setGhosts(result);
       setSelected(new Set(result.filter((g) => g.risk === "safe").map((g) => g.id)));
-      const total = result.reduce((s, g) => s + g.size, 0);
-      setLastSummary(
-        result.length > 0
-          ? `최근 스캔: 고스트 ${result.length}마리 · ${formatBytes(total)}`
-          : "최근 스캔: 깨끗합니다 ✨",
-      );
+      setLastScan({
+        count: result.length,
+        size: result.reduce((s, g) => s + g.size, 0),
+      });
       setStage("review");
     } catch (e) {
-      showToast(`스캔 실패: ${String(e)}`);
+      showToast(t("scan.failed", { error: String(e) }));
       setStage("idle");
     } finally {
       scanRef.current = false;
     }
-  }, [profile, appSettings, selectedRoots]);
+  }, [profile, appSettings, selectedRoots, lang, t]);
 
   const runVirusScan = async (useDefender: boolean) => {
     setThreatScanning(true);
@@ -194,7 +206,7 @@ export default function App() {
     try {
       const s = await api.addExclusion(path);
       setAppSettings(s);
-      showToast("예외 폴더를 추가했습니다.");
+      showToast(t("settings.exclusionAdded"));
     } catch (e) {
       showToast(String(e));
     }
@@ -211,7 +223,7 @@ export default function App() {
   const onSetThreshold = async (mb: number) => {
     try {
       setAppSettings(await api.setThreshold(mb));
-      showToast("대용량 기준을 저장했습니다.");
+      showToast(t("settings.saved"));
     } catch (e) {
       showToast(String(e));
     }
@@ -266,7 +278,7 @@ export default function App() {
       setStage("result");
       loadQuarantine();
     } catch (e) {
-      showToast(`퇴치 실패: ${String(e)}`);
+      showToast(t("action.failed", { error: String(e) }));
     } finally {
       setBusy(false);
     }
@@ -275,11 +287,11 @@ export default function App() {
   const undo = async (scanId: string) => {
     try {
       const n = await api.restoreQuarantine(scanId);
-      showToast(`${n}개 항목을 복구했습니다.`);
+      showToast(t("quar.restored", { n }));
       loadQuarantine();
       setStage("idle");
     } catch (e) {
-      showToast(`복구 실패: ${String(e)}`);
+      showToast(t("quar.restoreFailed", { error: String(e) }));
     }
   };
 
@@ -295,9 +307,6 @@ export default function App() {
     return list;
   }, [ghosts, filter, sort, query]);
 
-  const lang: Lang = appSettings?.language === "en" ? "en" : "ko";
-  const t = (key: string, vars?: Record<string, string | number>) =>
-    translate(lang, key, vars);
 
   const commands: Command[] = [
     { id: "dash", label: t("nav.dashboard"), icon: <LayoutDashboard size={16} />, run: () => setView("dashboard") },
@@ -350,7 +359,7 @@ export default function App() {
             onPurge={async (id) => {
               await api.purgeQuarantine(id);
               loadQuarantine();
-              showToast("영구 삭제했습니다.");
+              showToast(t("quar.purged"));
             }}
             onRefresh={loadQuarantine}
           />
@@ -398,13 +407,18 @@ export default function App() {
                 exit={{ opacity: 0 }}
               >
                 <IdleHero
-                  profile={profile || "프로필 확인 중..."}
+                  profile={profile || t("scope.checking")}
                   drives={drives}
                   selectedRoots={selectedRoots}
                   exclusions={appSettings?.exclusions ?? []}
                   onRootsChange={onSetRoots}
                   onScan={startScan}
-                  lastSummary={lastSummary}
+                  lastSummary={
+                    lastScan &&
+                    (lastScan.count > 0
+                      ? t("idle.last", { n: lastScan.count, size: formatBytes(lastScan.size) })
+                      : t("idle.lastClean"))
+                  }
                 />
               </motion.div>
             )}
@@ -482,7 +496,7 @@ export default function App() {
                               {t(`risk.${section.risk}`)}
                             </h3>
                             <span className="text-xs text-faint">
-                              {section.items.length}개 ·{" "}
+                              {t("review.count", { n: section.items.length })} ·{" "}
                               {formatBytes(
                                 section.items.reduce((s, g) => s + g.size, 0),
                               )}
@@ -668,7 +682,7 @@ function Sidebar({
           {t("nav.profile")}
         </p>
         <p className="mt-1 truncate font-mono text-xs text-muted" title={profile}>
-          {profile || "확인 중..."}
+          {profile || t("scope.checking")}
         </p>
       </div>
       <button
@@ -847,14 +861,14 @@ function ReviewHeader({
         <div className="flex items-center gap-1 rounded-lg border border-line bg-panel p-0.5">
           <button
             onClick={() => setLayoutMode("list")}
-            title="List"
+            title={t("view.list")}
             className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${layoutMode === "list" ? "bg-proton/15 text-proton" : "text-faint hover:text-ink"}`}
           >
             <List size={15} />
           </button>
           <button
             onClick={() => setLayoutMode("map")}
-            title="Treemap"
+            title={t("view.map")}
             className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${layoutMode === "map" ? "bg-proton/15 text-proton" : "text-faint hover:text-ink"}`}
           >
             <LayoutGrid size={15} />

@@ -95,7 +95,7 @@ export function SecretPanel({
             <Loader2 size={28} className="animate-spin text-proton" />
             <p className="text-sm">
               {t("secret.progress", {
-                n: (progress?.files ?? 0).toLocaleString(),
+                n: progress?.files ?? 0,
                 f: progress?.found ?? 0,
               })}
             </p>
@@ -116,7 +116,7 @@ export function SecretPanel({
             <p className="text-sm text-muted">
               {t("secret.summary", {
                 n: report.total,
-                files: report.files.toLocaleString(),
+                files: report.files,
                 s: (report.duration_ms / 1000).toFixed(1),
               })}
             </p>

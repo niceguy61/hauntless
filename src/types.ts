@@ -281,20 +281,3 @@ export interface DepTrace {
   resolves: boolean;
   note: string | null;
 }
-
-export const KIND_LABEL: Record<GhostKind, string> = {
-  large_file: "대용량 파일",
-  orphan_app_data: "고아 앱 데이터",
-  broken_shortcut: "깨진 바로가기",
-  temp_file: "임시 파일",
-  empty_folder: "빈 폴더",
-  orphan_startup: "시작프로그램 고아",
-  windows_old: "Windows.old",
-  old_download: "오래된 다운로드",
-};
-
-export const RISK_LABEL: Record<RiskLevel, string> = {
-  safe: "안전하게 퇴치 가능",
-  caution: "확인 필요",
-  danger: "권장하지 않음",
-};

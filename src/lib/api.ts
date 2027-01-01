@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
+import { LOCALE, translate, type Lang } from "../i18n";
 import type {
   AiProvider,
   CliStatus,
@@ -211,23 +212,21 @@ export function formatBytes(bytes: number, digits = 1): string {
   return `${value.toFixed(i === 0 ? 0 : digits)} ${units[i]}`;
 }
 
-export function formatDate(unix: number | null, lang = "ko"): string {
-  if (!unix) return lang === "en" ? "unknown" : "알 수 없음";
-  const d = new Date(unix * 1000);
-  return d.toLocaleDateString(lang === "en" ? "en-US" : "ko-KR", {
+export function formatDate(unix: number | null, lang: Lang): string {
+  if (!unix) return translate(lang, "date.unknown");
+  return new Date(unix * 1000).toLocaleDateString(LOCALE[lang], {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   });
 }
 
-export function relativeAge(unix: number | null, lang = "ko"): string {
+export function relativeAge(unix: number | null, lang: Lang): string {
   if (!unix) return "";
   const days = Math.floor((Date.now() / 1000 - unix) / 86400);
-  const en = lang === "en";
-  if (days <= 0) return en ? "today" : "오늘";
-  if (days === 1) return en ? "yesterday" : "어제";
-  if (days < 30) return en ? `${days}d ago` : `${days}일 전`;
-  if (days < 365) return en ? `${Math.floor(days / 30)}mo ago` : `${Math.floor(days / 30)}개월 전`;
-  return en ? `${Math.floor(days / 365)}y ago` : `${Math.floor(days / 365)}년 전`;
+  if (days <= 0) return translate(lang, "date.today");
+  if (days === 1) return translate(lang, "date.yesterday");
+  if (days < 30) return translate(lang, "date.daysAgo", { n: days });
+  if (days < 365) return translate(lang, "date.monthsAgo", { n: Math.floor(days / 30) });
+  return translate(lang, "date.yearsAgo", { n: Math.floor(days / 365) });
 }

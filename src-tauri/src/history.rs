@@ -59,7 +59,7 @@ pub fn list(limit: usize) -> Vec<HistoryEvent> {
         Ok(HistoryEvent {
             id: row.get(0)?,
             kind: row.get(1)?,
-            summary: row.get(2)?,
+            summary: display(row.get(2)?, crate::lang::en()),
             reclaimed: row.get::<_, i64>(3)? as u64,
             created_at: row.get(4)?,
         })
@@ -69,4 +69,56 @@ pub fn list(limit: usize) -> Vec<HistoryEvent> {
         }
     }
     out
+}
+
+// 이력은 한국어 문장으로 저장해 왔다. 이미 쌓인 이력도 영어로 보이도록 저장 형식은 그대로 두고,
+// 보여 줄 때 번역한다. 저장 문구를 바꾸면 아래 `to_english`도 함께 바꿔야 한다(테스트가 확인한다).
+
+pub fn ghost_cleanup(count: usize, quarantined: bool) -> String {
+    format!("고스트 {count}개 {}", if quarantined { "격리" } else { "영구삭제" }) // i18n-ok
+}
+
+pub fn cache_cleanup(id: &str) -> String {
+    format!("캐시 정리: {id}") // i18n-ok
+}
+
+pub fn docker_prune(scope: &str) -> String {
+    format!("Docker {scope} 정리") // i18n-ok
+}
+
+fn display(summary: String, en: bool) -> String {
+    if en { to_english(&summary).unwrap_or(summary) } else { summary }
+}
+
+fn to_english(s: &str) -> Option<String> {
+    if let Some(rest) = s.strip_prefix("고스트 ") { // i18n-ok
+        let (n, action) = rest.split_once("개 ")?; // i18n-ok
+        let ghosts = if n == "1" { "ghost" } else { "ghosts" };
+        return match action {
+            "격리" => Some(format!("Quarantined {n} {ghosts}")), // i18n-ok
+            "영구삭제" => Some(format!("Permanently deleted {n} {ghosts}")), // i18n-ok
+            _ => None,
+        };
+    }
+    if let Some(id) = s.strip_prefix("캐시 정리: ") { // i18n-ok
+        return Some(format!("Cleaned cache: {id}"));
+    }
+    let scope = s.strip_prefix("Docker ")?.strip_suffix(" 정리")?; // i18n-ok
+    Some(format!("Docker cleanup: {scope}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stored_korean_history_reads_in_english() {
+        let en = |s: String| display(s, true);
+        assert_eq!(en(ghost_cleanup(1, true)), "Quarantined 1 ghost");
+        assert_eq!(en(ghost_cleanup(3, false)), "Permanently deleted 3 ghosts");
+        assert_eq!(en(cache_cleanup("npm-cache")), "Cleaned cache: npm-cache");
+        assert_eq!(en(docker_prune("images")), "Docker cleanup: images");
+        assert_eq!(en("lodash → 4.17.21".into()), "lodash → 4.17.21");
+        assert_eq!(display(cache_cleanup("npm-cache"), false), "캐시 정리: npm-cache");
+    }
 }

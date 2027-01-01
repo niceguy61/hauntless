@@ -118,7 +118,7 @@ pub fn delete_ghosts(
     };
 
     if items.is_empty() {
-        return Err("선택된 항목이 없습니다.".to_string());
+        return Err(msg!("선택된 항목이 없습니다.", "Nothing is selected."));
     }
 
     let scan_id = Uuid::new_v4().to_string();
@@ -136,10 +136,7 @@ pub fn delete_ghosts(
     let ok_count = report.items.iter().filter(|i| i.ok).count();
     crate::history::record(
         "ghost_cleanup",
-        &format!(
-            "고스트 {ok_count}개 {}",
-            if report.quarantined { "격리" } else { "영구삭제" }
-        ),
+        &crate::history::ghost_cleanup(ok_count, report.quarantined),
         report.reclaimed,
     );
 
@@ -179,7 +176,7 @@ pub async fn explain_ghost(
         let guard = store.lock().map_err(|e| e.to_string())?;
         guard.get(&id).cloned()
     };
-    let ghost = ghost.ok_or_else(|| "고스트를 찾을 수 없습니다.".to_string())?;
+    let ghost = ghost.ok_or_else(|| msg!("고스트를 찾을 수 없습니다.", "Ghost not found."))?;
     crate::ai::explain(&ghost).await
 }
 
@@ -240,7 +237,7 @@ pub async fn devenv_clean(id: String) -> Result<String, String> {
         .await
         .map_err(|e| e.to_string())?;
     if r.is_ok() {
-        crate::history::record("cache_cleanup", &format!("캐시 정리: {id}"), 0);
+        crate::history::record("cache_cleanup", &crate::history::cache_cleanup(&id), 0);
     }
     r
 }
@@ -288,7 +285,7 @@ pub async fn docker_prune(scope: String) -> Result<String, String> {
         .await
         .map_err(|e| e.to_string())?;
     if r.is_ok() {
-        crate::history::record("docker_prune", &format!("Docker {scope} 정리"), 0);
+        crate::history::record("docker_prune", &crate::history::docker_prune(&scope), 0);
     }
     r
 }
@@ -307,7 +304,7 @@ pub async fn docker_scout(image: String) -> crate::docker::ScoutResult {
         .unwrap_or_else(|e| crate::docker::ScoutResult {
             image: String::new(),
             ok: false,
-            summary: "실행 실패".to_string(),
+            summary: msg!("실행 실패", "Could not run"),
             counts: Default::default(),
             total: 0,
             vulns: Vec::new(),
@@ -463,6 +460,7 @@ pub fn set_language(language: String) -> Result<crate::settings::Settings, Strin
     let mut s = crate::settings::load();
     s.language = if language == "en" { "en".to_string() } else { "ko".to_string() };
     crate::settings::save(&s)?;
+    crate::lang::set(&s.language);
     Ok(s)
 }
 
@@ -484,7 +482,7 @@ pub async fn virus_scan(
             .collect()
     };
     if paths.is_empty() {
-        return Err("검사할 항목이 없습니다.".to_string());
+        return Err(msg!("검사할 항목이 없습니다.", "Nothing to scan."));
     }
     let results = tauri::async_runtime::spawn_blocking(move || {
         crate::defender::scan_paths(&paths, use_defender, 20)
@@ -510,7 +508,7 @@ fn write_sized(path: &std::path::PathBuf, size: u64, age_days: u64) -> Result<()
 
 #[tauri::command]
 pub fn seed_demo() -> Result<Vec<String>, String> {
-    let home = dirs::home_dir().ok_or("홈 디렉터리를 찾을 수 없습니다")?;
+    let home = dirs::home_dir().ok_or_else(|| msg!("홈 디렉터리를 찾을 수 없습니다", "Home folder not found"))?;
     let mut created: Vec<String> = Vec::new();
 
     if let Some(local) = dirs::data_local_dir() {

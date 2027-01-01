@@ -35,7 +35,7 @@ fn run(dir: &Path, cmd: &str) -> (bool, String) {
             }
             (o.status.success(), t.trim().to_string())
         }
-        Err(e) => (false, format!("실행 실패: {e}")),
+        Err(e) => (false, msg!("실행 실패: {e}", "Could not run: {e}")),
     }
 }
 
@@ -57,12 +57,12 @@ fn npm_fix_sync(
     dir: &Path,
     pkg: &str,
     fixed: &str,
-) -> Result<(Vec<FixChange>, bool, String), String> {
+) -> Result<(Vec<FixChange>, bool, bool, String), String> {
     let pj = dir.join("package.json");
     let text = std::fs::read_to_string(&pj)
-        .map_err(|e| format!("package.json을 읽을 수 없습니다: {e}"))?;
+        .map_err(|e| msg!("package.json을 읽을 수 없습니다: {e}", "Could not read package.json: {e}"))?;
     let mut v: Value =
-        serde_json::from_str(&text).map_err(|e| format!("package.json 파싱 실패: {e}"))?;
+        serde_json::from_str(&text).map_err(|e| msg!("package.json 파싱 실패: {e}", "Could not parse package.json: {e}"))?;
 
     let mut changes: Vec<FixChange> = Vec::new();
     let mut direct = false;
@@ -85,16 +85,16 @@ fn npm_fix_sync(
     if !direct {
         let root = v
             .as_object_mut()
-            .ok_or_else(|| "package.json 형식 오류".to_string())?;
+            .ok_or_else(|| msg!("package.json 형식 오류", "package.json has an unexpected format"))?;
         let overrides = root.entry("overrides").or_insert_with(|| json!({}));
         let o = overrides
             .as_object_mut()
-            .ok_or_else(|| "overrides 형식 오류".to_string())?;
+            .ok_or_else(|| msg!("overrides 형식 오류", "overrides has an unexpected format"))?;
         let from = o
             .get(pkg)
             .and_then(|x| x.as_str())
-            .unwrap_or("(없음)")
-            .to_string();
+            .map(str::to_string)
+            .unwrap_or_else(|| msg!("(없음)", "(none)"));
         o.insert(pkg.to_string(), Value::String(clean_spec(fixed)));
         changes.push(FixChange {
             name: format!("overrides.{pkg}"),
@@ -104,17 +104,17 @@ fn npm_fix_sync(
     }
 
     let out = serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?;
-    std::fs::write(&pj, out).map_err(|e| format!("package.json 쓰기 실패: {e}"))?;
+    std::fs::write(&pj, out).map_err(|e| msg!("package.json 쓰기 실패: {e}", "Could not write package.json: {e}"))?;
 
     let (ok, raw) = run(dir, "npm install");
-    Ok((changes, direct, raw_with_status(ok, &raw)))
+    Ok((changes, direct, ok, raw_with_status(ok, &raw)))
 }
 
 fn raw_with_status(ok: bool, raw: &str) -> String {
     if ok {
         raw.to_string()
     } else {
-        format!("실패:\n{raw}")
+        msg!("실패:\n{raw}", "Failed:\n{raw}")
     }
 }
 
@@ -229,14 +229,14 @@ pub async fn fix_dep(
         match tauri::async_runtime::spawn_blocking(move || npm_fix_sync(&dir2, &pkg, &fixed2))
             .await
         {
-            Ok(Ok((changes, direct, raw))) => {
-                report.ok = !raw.starts_with("실패:");
+            Ok(Ok((changes, direct, ok, raw))) => {
+                report.ok = ok;
                 report.commands = vec!["npm install".into()];
                 report.changes = changes;
                 report.raw = raw;
                 let parent_note = parent
                     .filter(|p| p != package)
-                    .map(|p| format!(" (상위 '{p}'가 끌어옴)"))
+                    .map(|p| msg!(" (상위 '{p}'가 끌어옴)", " (pulled in by '{p}')"))
                     .unwrap_or_default();
                 report.summary = if direct {
                     tr(
@@ -357,7 +357,7 @@ pub async fn fix_dep(
         tr(
             lang,
             &format!("{}개 패키지가 업데이트되었습니다.", report.changes.len()),
-            &format!("{} packages updated.", report.changes.len()),
+            &format!("Packages updated: {}.", report.changes.len()),
         )
     };
 

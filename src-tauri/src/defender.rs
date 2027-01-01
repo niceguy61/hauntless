@@ -44,17 +44,17 @@ pub fn heuristic(path: &Path) -> Vec<String> {
 
     let parts: Vec<&str> = name.split('.').filter(|s| !s.is_empty()).collect();
     if parts.len() >= 3 && DANGEROUS_EXTS.contains(&ext.as_str()) {
-        flags.push("이중 확장자 (위장 가능성)".to_string());
+        flags.push(msg!("이중 확장자 (위장 가능성)", "Double extension (possible disguise)"));
     }
     if SUSPICIOUS_WORDS.iter().any(|w| name.contains(w)) {
-        flags.push("의심 키워드 포함".to_string());
+        flags.push(msg!("의심 키워드 포함", "Contains a suspicious keyword"));
     }
     if name == "autorun.inf" {
-        flags.push("autorun.inf (USB 자동실행)".to_string());
+        flags.push(msg!("autorun.inf (USB 자동실행)", "autorun.inf (USB autorun)"));
     }
     let in_temp = full.contains(r"\temp\") || full.contains(r"\tmp\") || full.contains(r"\downloads\");
     if in_temp && DANGEROUS_EXTS.contains(&ext.as_str()) {
-        flags.push("임시/다운로드 폴더 내 실행 파일".to_string());
+        flags.push(msg!("임시/다운로드 폴더 내 실행 파일", "Executable in a temp or download folder"));
     }
     flags
 }
@@ -81,19 +81,19 @@ fn run_defender(exe: &str, path: &str) -> (String, String) {
             );
             let text = text.trim().to_string();
             match code {
-                0 => ("clean".to_string(), "위협 없음".to_string()),
+                0 => ("clean".to_string(), msg!("위협 없음", "No threats")),
                 2 => (
                     "threat".to_string(),
                     if text.is_empty() {
-                        "위협이 발견되었습니다.".to_string()
+                        msg!("위협이 발견되었습니다.", "A threat was found.")
                     } else {
                         text
                     },
                 ),
-                _ => ("error".to_string(), format!("종료 코드 {code}")),
+                _ => ("error".to_string(), msg!("종료 코드 {code}", "Exit code {code}")),
             }
         }
-        Err(e) => ("error".to_string(), format!("실행 실패: {e}")),
+        Err(e) => ("error".to_string(), msg!("실행 실패: {e}", "Could not run: {e}")),
     }
 }
 
@@ -112,7 +112,7 @@ pub fn scan_paths(paths: &[String], use_defender: bool, max_defender: usize) -> 
         if !flags.is_empty() {
             results.push(ThreatResult {
                 path: p.clone(),
-                engine: "휴리스틱".to_string(),
+                engine: msg!("휴리스틱", "Heuristic"),
                 status: "suspicious".to_string(),
                 detail: flags.join(", "),
             });

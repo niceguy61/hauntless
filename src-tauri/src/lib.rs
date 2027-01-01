@@ -1,3 +1,6 @@
+#[macro_use]
+mod lang;
+
 mod ai;
 mod autofix;
 mod commands;
@@ -6,7 +9,6 @@ mod deps;
 mod dev_env;
 mod docker;
 mod history;
-mod lang;
 mod metrics;
 mod models;
 mod origin;
@@ -21,6 +23,7 @@ mod system;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let _ = dotenvy::dotenv();
+    lang::set(&settings::load().language);
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())

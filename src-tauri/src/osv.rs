@@ -271,17 +271,17 @@ async fn load_kev(client: &reqwest::Client, errors: &mut Vec<String>) -> HashSet
                 }
                 return ids;
             }
-            "목록이 비어 있습니다".to_string()
+            msg!("목록이 비어 있습니다", "the list is empty")
         }
         Err(e) => e,
     };
     match cached() {
         Some(ids) => {
-            errors.push(format!("CISA 악용 목록을 갱신하지 못해 이전 목록으로 표시했습니다: {reason}"));
+            errors.push(msg!("CISA 악용 목록을 갱신하지 못해 이전 목록으로 표시했습니다: {reason}", "Could not refresh the CISA exploited list, so an earlier copy was used: {reason}"));
             ids
         }
         None => {
-            errors.push(format!("CISA 악용 목록을 받지 못해 악용 여부를 표시하지 못했습니다: {reason}"));
+            errors.push(msg!("CISA 악용 목록을 받지 못해 악용 여부를 표시하지 못했습니다: {reason}", "Could not download the CISA exploited list, so exploited vulnerabilities are not marked: {reason}"));
             HashSet::new()
         }
     }
@@ -374,7 +374,7 @@ async fn query_batch(
             .get("results")
             .and_then(|r| r.as_array())
             .filter(|r| r.len() == todo.len())
-            .ok_or("응답 형식이 올바르지 않습니다")?;
+            .ok_or_else(|| msg!("응답 형식이 올바르지 않습니다", "unexpected response format"))?;
 
         let mut next = Vec::new();
         for ((i, query), res) in todo.iter().zip(results) {
@@ -412,7 +412,7 @@ pub async fn scan(deps: &[Dependency], manifests: Vec<String>) -> CveReport {
                 dependency_count: deps.len(),
                 unique_vulns: 0,
                 findings: Vec::new(),
-                errors: vec![format!("HTTP 클라이언트 생성 실패: {e}")],
+                errors: vec![msg!("HTTP 클라이언트 생성 실패: {e}", "Could not create the HTTP client: {e}")],
                 duration_ms: start.elapsed().as_millis() as u64,
             }
         }
@@ -456,8 +456,9 @@ pub async fn scan(deps: &[Dependency], manifests: Vec<String>) -> CveReport {
                     }
                 }
             }
-            Err(e) => errors.push(format!(
+            Err(e) => errors.push(msg!(
                 "패키지 {}개를 조회하지 못했습니다: {e}",
+                "Packages that could not be checked: {} ({e})",
                 chunk.len()
             )),
         }
@@ -502,7 +503,7 @@ pub async fn scan(deps: &[Dependency], manifests: Vec<String>) -> CveReport {
         cache.save();
     }
     if failed > 0 {
-        errors.push(format!("취약점 {failed}개의 상세 정보를 받지 못했습니다."));
+        errors.push(msg!("취약점 {failed}개의 상세 정보를 받지 못했습니다.", "Vulnerabilities whose details could not be downloaded: {failed}"));
     }
 
     let kev = if unique_ids.is_empty() {

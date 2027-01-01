@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import type { HistoryEvent, SystemStats } from "../types";
 import { api, formatBytes, relativeAge } from "../lib/api";
-import { useI18n } from "../i18n";
+import { LOCALE, useI18n } from "../i18n";
 
 function ringColor(pct: number): string {
   if (pct >= 85) return "#f87171";
@@ -67,12 +67,12 @@ function Ring({
 
 const KIND_META: Record<
   string,
-  { label: string; icon: typeof Ghost; color: string }
+  { icon: typeof Ghost; color: string }
 > = {
-  ghost_cleanup: { label: "고스트 정리", icon: Ghost, color: "#ff2d55" },
-  cache_cleanup: { label: "캐시 정리", icon: Trash2, color: "#38bdf8" },
-  cve_fix: { label: "취약점 패치", icon: ShieldAlert, color: "#fbbf24" },
-  docker_prune: { label: "Docker 정리", icon: Container, color: "#34d399" },
+  ghost_cleanup: { icon: Ghost, color: "#ff2d55" },
+  cache_cleanup: { icon: Trash2, color: "#38bdf8" },
+  cve_fix: { icon: ShieldAlert, color: "#fbbf24" },
+  docker_prune: { icon: Container, color: "#34d399" },
 };
 
 function parseSize(s: string): number {
@@ -97,7 +97,7 @@ export function DashboardPanel({
   quarantineCount?: number;
 }) {
   const { t, lang } = useI18n();
-  const locale = lang === "ko" ? "ko-KR" : "en-US";
+  const locale = LOCALE[lang];
   const [showLive, setShowLive] = useState(false);
   const [stats, setStats] = useState<SystemStats | null>(null);
   const [history, setHistory] = useState<HistoryEvent[]>([]);
@@ -288,7 +288,7 @@ export function DashboardPanel({
                     {d.mount} {d.label && <span className="text-faint">· {d.label}</span>}
                   </span>
                   <span className="tabular-nums text-muted">
-                    {formatBytes(d.free)} {lang === "en" ? "free" : "남음"} /{" "}
+                    {t("dash.free", { size: formatBytes(d.free) })} /{" "}
                     {formatBytes(d.total)}
                   </span>
                 </div>

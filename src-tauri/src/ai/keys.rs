@@ -8,7 +8,7 @@ fn entry(provider: &str) -> Result<keyring::Entry, String> {
 }
 
 fn explain(e: keyring::Error) -> String {
-    format!("운영체제의 자격 증명 저장소를 사용할 수 없습니다: {e}")
+    msg!("운영체제의 자격 증명 저장소를 사용할 수 없습니다: {e}", "The system credential store is unavailable: {e}")
 }
 
 pub fn get(provider: &str) -> Result<Option<String>, String> {

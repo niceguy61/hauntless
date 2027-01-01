@@ -39,17 +39,17 @@ pub async fn chat(call: Call<'_>, system: &str, user: &str) -> Result<String, St
 
     let resp = request.send().await.map_err(|e| {
         if e.is_timeout() {
-            "AI가 제한 시간 안에 답하지 않았습니다.".to_string()
+            msg!("AI가 제한 시간 안에 답하지 않았습니다.", "The AI did not answer in time.")
         } else {
-            format!("AI 요청 실패: {e}")
+            msg!("AI 요청 실패: {e}", "AI request failed: {e}")
         }
     })?;
     let status = resp.status();
     let text = resp.text().await.map_err(|e| e.to_string())?;
     if !status.is_success() {
-        return Err(format!("AI 오류 {status}: {}", truncate(&text, 300)));
+        return Err(msg!("AI 오류 {status}: {}", "AI error {status}: {}", truncate(&text, 300)));
     }
-    let value: Value = serde_json::from_str(&text).map_err(|e| format!("응답 파싱 실패: {e}"))?;
+    let value: Value = serde_json::from_str(&text).map_err(|e| msg!("응답 파싱 실패: {e}", "Could not read the response: {e}"))?;
     if anthropic { anthropic_text(&value) } else { openai_text(&value) }
 }
 
@@ -88,12 +88,12 @@ fn openai_text(value: &Value) -> Result<String, String> {
     let msg = &value["choices"][0]["message"];
     non_empty(msg["content"].as_str())
         .or_else(|| non_empty(msg["reasoning_content"].as_str()))
-        .ok_or_else(|| "AI가 빈 응답을 반환했습니다.".to_string())
+        .ok_or_else(|| msg!("AI가 빈 응답을 반환했습니다.", "The AI returned an empty response."))
 }
 
 fn anthropic_text(value: &Value) -> Result<String, String> {
     if value["stop_reason"] == "refusal" {
-        return Err("AI가 이 항목에 대한 답변을 거절했습니다.".to_string());
+        return Err(msg!("AI가 이 항목에 대한 답변을 거절했습니다.", "The AI declined to answer about this item."));
     }
     let text: String = value["content"]
         .as_array()
@@ -102,7 +102,7 @@ fn anthropic_text(value: &Value) -> Result<String, String> {
         .filter(|b| b["type"] == "text")
         .filter_map(|b| b["text"].as_str())
         .collect();
-    non_empty(Some(&text)).ok_or_else(|| "AI가 빈 응답을 반환했습니다.".to_string())
+    non_empty(Some(&text)).ok_or_else(|| msg!("AI가 빈 응답을 반환했습니다.", "The AI returned an empty response."))
 }
 
 /// 입력한 주소를 `.../v1` 꼴로 다듬는다. 전체 경로를 붙여 넣어도 받아 준다.
@@ -113,13 +113,13 @@ pub fn clean_base_url(input: &str) -> Result<String, String> {
         .unwrap_or(trimmed)
         .trim_end_matches('/');
     let url = reqwest::Url::parse(base).map_err(|_| {
-        "주소 형식이 올바르지 않습니다. 예: http://localhost:11434/v1".to_string()
+        msg!("주소 형식이 올바르지 않습니다. 예: http://localhost:11434/v1", "The address is not valid. Example: http://localhost:11434/v1")
     })?;
     if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
-        return Err("주소는 http:// 또는 https://로 시작해야 합니다.".to_string());
+        return Err(msg!("주소는 http:// 또는 https://로 시작해야 합니다.", "The address must start with http:// or https://."));
     }
     if !url.username().is_empty() || url.password().is_some() {
-        return Err("주소에 계정 정보를 넣지 말고 API 키 칸을 사용하세요.".to_string());
+        return Err(msg!("주소에 계정 정보를 넣지 말고 API 키 칸을 사용하세요.", "Do not put sign-in details in the address. Use the API key field."));
     }
     Ok(base.to_string())
 }

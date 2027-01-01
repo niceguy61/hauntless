@@ -165,7 +165,7 @@ fn run(mut cmd: Command, input: &str, timeout: Duration) -> Result<Output, Strin
         use std::os::unix::process::CommandExt;
         cmd.process_group(0);
     }
-    let mut child = cmd.spawn().map_err(|e| format!("실행하지 못했습니다: {e}"))?;
+    let mut child = cmd.spawn().map_err(|e| msg!("실행하지 못했습니다: {e}", "Could not run it: {e}"))?;
 
     let mut stdin = child.stdin.take().expect("piped");
     let input = input.to_string();
@@ -189,7 +189,7 @@ fn run(mut cmd: Command, input: &str, timeout: Duration) -> Result<Output, Strin
             None if Instant::now() >= deadline => {
                 kill_tree(&mut child);
                 let _ = child.wait();
-                return Err("제한 시간 안에 답하지 않아 중단했습니다.".to_string());
+                return Err(msg!("제한 시간 안에 답하지 않아 중단했습니다.", "Stopped because it did not answer in time."));
             }
             None => std::thread::sleep(Duration::from_millis(50)),
         }
@@ -307,7 +307,7 @@ pub fn valid_model(model: &str) -> bool {
 pub fn ask(cli: Cli, system: &str, user: &str, model: &str) -> Result<String, String> {
     let dirs = search_dirs();
     let exe = find_in(&dirs, cli.bin()).ok_or_else(|| {
-        format!("{} 명령을 찾을 수 없습니다. 설치한 뒤 다시 시도하세요.", cli.bin())
+        msg!("{} 명령을 찾을 수 없습니다. 설치한 뒤 다시 시도하세요.", "The {} command was not found. Install it and try again.", cli.bin())
     })?;
     let work = WorkDir::new()?;
     let system_file = work.write("system.txt", system)?;
@@ -335,7 +335,7 @@ pub fn ask(cli: Cli, system: &str, user: &str, model: &str) -> Result<String, St
     answer.map_err(|e| {
         let lower = e.to_lowercase();
         if ["log in", "login", "logged", "authenticat", "unauthorized", "401"].iter().any(|k| lower.contains(k)) {
-            format!("{e}\n터미널에서 `{}`을 실행해 로그인하세요.", cli.login_command())
+            msg!("{e}\n터미널에서 `{}`을 실행해 로그인하세요.", "{e}\nRun `{}` in a terminal to sign in.", cli.login_command())
         } else {
             e
         }
@@ -356,8 +356,9 @@ fn failure(out: &Output) -> String {
         .chain(out.stdout.lines().rev())
         .map(str::trim)
         .find(|l| !l.is_empty())
-        .unwrap_or("이유를 알 수 없습니다.");
-    format!("AI 실행 실패: {}", truncate(line, 300))
+        .map(str::to_string)
+        .unwrap_or_else(|| msg!("이유를 알 수 없습니다.", "unknown reason"));
+    msg!("AI 실행 실패: {}", "AI run failed: {}", truncate(&line, 300))
 }
 
 fn json_answer(cli: Cli, out: &Output) -> Result<String, String> {
@@ -368,10 +369,10 @@ fn json_answer(cli: Cli, out: &Output) -> Result<String, String> {
     };
     let text = text.unwrap_or_default().trim();
     if failed || !out.ok {
-        return Err(if text.is_empty() { failure(out) } else { format!("AI 실행 실패: {}", truncate(text, 300)) });
+        return Err(if text.is_empty() { failure(out) } else { msg!("AI 실행 실패: {}", "AI run failed: {}", truncate(text, 300)) });
     }
     if text.is_empty() {
-        return Err("AI가 빈 응답을 반환했습니다.".to_string());
+        return Err(msg!("AI가 빈 응답을 반환했습니다.", "The AI returned an empty response."));
     }
     Ok(text.to_string())
 }
@@ -382,7 +383,7 @@ fn codex_answer(out: &Output, last: Option<String>) -> Result<String, String> {
     }
     last.map(|t| t.trim().to_string())
         .filter(|t| !t.is_empty())
-        .ok_or_else(|| "AI가 빈 응답을 반환했습니다.".to_string())
+        .ok_or_else(|| msg!("AI가 빈 응답을 반환했습니다.", "The AI returned an empty response."))
 }
 
 // ── 상태 ────────────────────────────────────────────────────────────────

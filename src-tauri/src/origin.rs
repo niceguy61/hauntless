@@ -75,14 +75,14 @@ fn range_allows_at_least(range: &str, fixed: &str) -> bool {
 /// package-lock.json만으로 부모 체인을 계산한다(각 항목의 dependencies가 누구를 끌어오는지 박제됨).
 fn npm_chain_from_lock(lock: &Path, target: &str) -> Result<Vec<String>, String> {
     let text = std::fs::read_to_string(lock)
-        .map_err(|e| format!("package-lock.json을 읽을 수 없습니다: {e}"))?;
+        .map_err(|e| msg!("package-lock.json을 읽을 수 없습니다: {e}", "Could not read package-lock.json: {e}"))?;
     let v: Value =
-        serde_json::from_str(&text).map_err(|e| format!("package-lock.json 파싱 실패: {e}"))?;
+        serde_json::from_str(&text).map_err(|e| msg!("package-lock.json 파싱 실패: {e}", "Could not parse package-lock.json: {e}"))?;
 
     let packages = v
         .get("packages")
         .and_then(|p| p.as_object())
-        .ok_or_else(|| "lockfile v2/v3(packages) 형식이 아닙니다".to_string())?;
+        .ok_or_else(|| msg!("lockfile v2/v3(packages) 형식이 아닙니다", "Not a v2/v3 (packages) lockfile"))?;
 
     let mut node_deps: HashMap<String, Vec<String>> = HashMap::new();
     let mut versions: HashMap<String, String> = HashMap::new();
@@ -182,7 +182,7 @@ fn npm_chain_from_lock(lock: &Path, target: &str) -> Result<Vec<String>, String>
     }
 
     let mut upward = best.or(topmost).ok_or_else(|| {
-        "lockfile에서 이 패키지로 이어지는 경로를 찾지 못했습니다".to_string()
+        msg!("lockfile에서 이 패키지로 이어지는 경로를 찾지 못했습니다", "No path to this package was found in the lockfile")
     })?;
     upward.reverse();
 

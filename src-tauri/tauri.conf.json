@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Hauntless — 고스트 파일 퇴치",
+        "title": "Hauntless",
         "width": 1180,
         "height": 780,
         "minWidth": 960,
@@ -48,6 +48,9 @@
       "icons/icon.ico"
     ],
     "windows": {
+      "nsis": {
+        "languages": ["English", "Korean"]
+      },
       "wix": {
         "language": ["ko-KR"]
       },

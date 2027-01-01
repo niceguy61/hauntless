@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { ArchiveRestore, Trash2, Archive, RefreshCw } from "lucide-react";
 import type { QuarantineEntry } from "../types";
 import { formatBytes } from "../lib/api";
-import { useI18n } from "../i18n";
+import { LOCALE, useI18n } from "../i18n";
 import { ConfirmModal } from "./ConfirmModal";
 
 export function QuarantinePanel({
@@ -18,7 +18,7 @@ export function QuarantinePanel({
   onRefresh: () => void;
 }) {
   const { t, lang } = useI18n();
-  const locale = lang === "ko" ? "ko-KR" : "en-US";
+  const locale = LOCALE[lang];
   const [purgeTarget, setPurgeTarget] = useState<QuarantineEntry | null>(null);
 
   return (

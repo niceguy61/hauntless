@@ -133,12 +133,12 @@ pub fn images() -> Result<Vec<DockerImage>, String> {
 }
 
 pub fn start() -> Result<DockerStatus, String> {
-    let exe = desktop_exe().ok_or_else(|| "Docker Desktop이 설치되어 있지 않습니다.".to_string())?;
+    let exe = desktop_exe().ok_or_else(|| msg!("Docker Desktop이 설치되어 있지 않습니다.", "Docker Desktop is not installed."))?;
     let mut c = Command::new(&exe);
     #[cfg(windows)]
     c.creation_flags(CREATE_NO_WINDOW);
     c.spawn()
-        .map_err(|e| format!("Docker Desktop 실행 실패: {e}"))?;
+        .map_err(|e| msg!("Docker Desktop 실행 실패: {e}", "Could not start Docker Desktop: {e}"))?;
 
     let start = Instant::now();
     loop {
@@ -146,7 +146,7 @@ pub fn start() -> Result<DockerStatus, String> {
             return Ok(status());
         }
         if start.elapsed() > Duration::from_secs(150) {
-            return Err("Docker 데몬 시작 대기 시간 초과 (150초)".to_string());
+            return Err(msg!("Docker 데몬 시작 대기 시간 초과 (150초)", "Docker did not start within 150 seconds"));
         }
         std::thread::sleep(Duration::from_secs(3));
     }
@@ -163,12 +163,12 @@ pub fn prune(scope: &str) -> Result<String, String> {
             &["image", "prune", "-f"],
             &["builder", "prune", "-f"],
         ],
-        _ => return Err(format!("알 수 없는 정리 범위: {scope}")),
+        _ => return Err(msg!("알 수 없는 정리 범위: {scope}", "Unknown cleanup scope: {scope}")),
     };
     for args in commands {
         match run(args) {
-            Ok(t) => messages.push(if t.is_empty() { "완료".into() } else { t }),
-            Err(e) => messages.push(format!("실패: {e}")),
+            Ok(t) => messages.push(if t.is_empty() { msg!("완료", "Done") } else { t }),
+            Err(e) => messages.push(msg!("실패: {e}", "Failed: {e}")),
         }
     }
     Ok(messages.join("\n"))
@@ -227,7 +227,7 @@ pub fn scout(image: &str) -> ScoutResult {
     // --format json: 취약점별 CVE/심각도/패키지/수정 버전을 구조적으로 받는다
     let text = match run(&["scout", "cves", image, "--format", "json"]) {
         Ok(t) => t,
-        Err(e) => return fail("스캔 실패", e),
+        Err(e) => return fail(&msg!("스캔 실패", "Scan failed"), e),
     };
 
     let v: serde_json::Value = match serde_json::from_str(&text) {
@@ -238,9 +238,8 @@ pub fn scout(image: &str) -> ScoutResult {
                 .lines()
                 .rev()
                 .find(|l| l.contains("vulnerabilit"))
-                .unwrap_or("검사 완료")
-                .trim()
-                .to_string();
+                .map(|l| l.trim().to_string())
+                .unwrap_or_else(|| msg!("검사 완료", "Scan complete"));
             return ScoutResult {
                 image: image.to_string(),
                 ok: true,
@@ -340,10 +339,11 @@ pub fn scout(image: &str) -> ScoutResult {
 
     let no_vulns = vulns.is_empty() && counts.critical + counts.high + counts.medium + counts.low == 0;
     let summary = if no_vulns {
-        "취약점 없음".to_string()
+        msg!("취약점 없음", "No vulnerabilities")
     } else {
-        format!(
+        msg!(
             "취약점 {}개 — critical {} · high {} · medium {} · low {}",
+            "Vulnerabilities: {} — critical {} · high {} · medium {} · low {}",
             total, counts.critical, counts.high, counts.medium, counts.low
         )
     };
