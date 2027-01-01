@@ -13,6 +13,7 @@ mod origin;
 mod osv;
 mod safety;
 mod scanner;
+mod secrets;
 mod settings;
 mod shell;
 mod system;
@@ -49,6 +50,8 @@ pub fn run() {
             commands::defender_available,
             commands::virus_scan,
             commands::cve_scan,
+            commands::secret_scan,
+            commands::cancel_secret_scan,
             commands::devenv_scan,
             commands::devenv_clean,
             commands::toolchains,

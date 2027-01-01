@@ -16,6 +16,8 @@ import type {
   QuarantineEntry,
   ScanProgress,
   ScoutResult,
+  SecretProgress,
+  SecretReport,
   Settings,
   SystemStats,
   ThreatResult,
@@ -102,6 +104,10 @@ export const api = {
       maxDepth: maxDepth ?? null,
     }),
 
+  secretScan: (roots: string[]) =>
+    invoke<SecretReport>("secret_scan", { roots: roots.length > 0 ? roots : null }),
+  cancelSecretScan: () => invoke<void>("cancel_secret_scan"),
+
   traceDep: (
     pkg: string,
     version: string,
@@ -167,6 +173,10 @@ export async function pickFolders(title?: string): Promise<string[]> {
 
 export function onScanProgress(cb: (p: ScanProgress) => void) {
   return listen<ScanProgress>("scan-progress", (e) => cb(e.payload));
+}
+
+export function onSecretProgress(cb: (p: SecretProgress) => void) {
+  return listen<SecretProgress>("secret-progress", (e) => cb(e.payload));
 }
 
 export function formatBytes(bytes: number, digits = 1): string {

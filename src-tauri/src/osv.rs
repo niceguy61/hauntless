@@ -4,7 +4,7 @@ use futures_util::stream::{self, StreamExt};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::cmp::Ordering;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 #[derive(Serialize)]
@@ -20,6 +20,10 @@ pub struct VulnFinding {
     pub severity: Option<String>,
     pub fixed: Option<String>,
     pub url: String,
+    /// 악성코드로 신고된 패키지 (OpenSSF MAL- 기록).
+    pub malicious: bool,
+    /// 실제 공격에 쓰인 것이 확인된 취약점 (CISA KEV).
+    pub exploited: bool,
 }
 
 enum Tok {
@@ -143,6 +147,69 @@ impl DetailCache {
             }
         }
     }
+}
+
+const KEV_URL: &str =
+    "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
+const KEV_MAX_AGE: Duration = Duration::from_secs(24 * 3600);
+
+fn parse_kev(v: &Value) -> HashSet<String> {
+    v.get("vulnerabilities")
+        .and_then(|x| x.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e.get("cveID").and_then(|x| x.as_str()))
+        .map(str::to_string)
+        .collect()
+}
+
+/// CISA의 실제 악용 취약점 목록. 하루 한 번만 받고, 받지 못하면 이전 목록을 쓴다.
+async fn load_kev(client: &reqwest::Client, errors: &mut Vec<String>) -> HashSet<String> {
+    let path = crate::settings::settings_dir().join("kev-v1.json");
+    let cached = || -> Option<HashSet<String>> {
+        serde_json::from_slice(&std::fs::read(&path).ok()?).ok()
+    };
+    let fresh = std::fs::metadata(&path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|m| m.elapsed().ok())
+        .is_some_and(|age| age < KEV_MAX_AGE);
+    if fresh {
+        if let Some(ids) = cached() {
+            return ids;
+        }
+    }
+    let reason = match send_json(client.get(KEV_URL)).await {
+        Ok(v) => {
+            let ids = parse_kev(&v);
+            if !ids.is_empty() {
+                if let Ok(json) = serde_json::to_vec(&ids) {
+                    let _ = std::fs::write(&path, json);
+                }
+                return ids;
+            }
+            "목록이 비어 있습니다".to_string()
+        }
+        Err(e) => e,
+    };
+    match cached() {
+        Some(ids) => {
+            errors.push(format!("CISA 악용 목록을 갱신하지 못해 이전 목록으로 표시했습니다: {reason}"));
+            ids
+        }
+        None => {
+            errors.push(format!("CISA 악용 목록을 받지 못해 악용 여부를 표시하지 못했습니다: {reason}"));
+            HashSet::new()
+        }
+    }
+}
+
+fn is_malicious(id: &str, aliases: &[String]) -> bool {
+    id.starts_with("MAL-") || aliases.iter().any(|a| a.starts_with("MAL-"))
+}
+
+fn is_exploited(id: &str, aliases: &[String], kev: &HashSet<String>) -> bool {
+    kev.contains(id) || aliases.iter().any(|a| kev.contains(a))
 }
 
 fn severity_rank(s: &Option<String>) -> u8 {
@@ -320,7 +387,7 @@ pub async fn scan(deps: &[Dependency], manifests: Vec<String>) -> CveReport {
 
     let mut pairs: Vec<(usize, String)> = Vec::new();
     let mut unique_ids: Vec<(String, String)> = Vec::new();
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = HashSet::new();
     for (batch, chunk) in batches.into_iter().zip(packages.chunks(BATCH_SIZE)) {
         match batch {
             Ok(hits) => {
@@ -380,11 +447,18 @@ pub async fn scan(deps: &[Dependency], manifests: Vec<String>) -> CveReport {
         errors.push(format!("취약점 {failed}개의 상세 정보를 받지 못했습니다."));
     }
 
+    let kev = if unique_ids.is_empty() {
+        HashSet::new()
+    } else {
+        load_kev(&client, &mut errors).await
+    };
+
     let mut findings: Vec<VulnFinding> = pairs
         .iter()
         .map(|(dep_index, vuln_id)| {
             let dep = &deps[*dep_index];
             let det = details.get(vuln_id);
+            let aliases = det.map(|d| d.aliases.clone()).unwrap_or_default();
             VulnFinding {
                 package: dep.name.clone(),
                 version: dep.version.clone(),
@@ -392,7 +466,9 @@ pub async fn scan(deps: &[Dependency], manifests: Vec<String>) -> CveReport {
                 manifest: dep.manifest.clone(),
                 vuln_id: vuln_id.clone(),
                 cve: det.and_then(|d| d.cve.clone()),
-                aliases: det.map(|d| d.aliases.clone()).unwrap_or_default(),
+                malicious: is_malicious(vuln_id, &aliases),
+                exploited: is_exploited(vuln_id, &aliases, &kev),
+                aliases,
                 summary: det.map(|d| d.summary.clone()).unwrap_or_default(),
                 severity: det.and_then(|d| d.severity.clone()),
                 fixed: det.and_then(|d| d.fixed.clone()),
@@ -402,8 +478,8 @@ pub async fn scan(deps: &[Dependency], manifests: Vec<String>) -> CveReport {
         .collect();
 
     findings.sort_by(|a, b| {
-        severity_rank(&b.severity)
-            .cmp(&severity_rank(&a.severity))
+        (b.malicious, b.exploited, severity_rank(&b.severity))
+            .cmp(&(a.malicious, a.exploited, severity_rank(&a.severity)))
             .then_with(|| a.package.cmp(&b.package))
     });
 
@@ -420,6 +496,18 @@ pub async fn scan(deps: &[Dependency], manifests: Vec<String>) -> CveReport {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn flags_malicious_and_exploited() {
+        let kev = parse_kev(&json!({"vulnerabilities": [{"cveID": "CVE-2021-44228"}, {}]}));
+        assert_eq!(kev.len(), 1);
+        let log4j = vec!["CVE-2021-44228".to_string()];
+        assert!(is_exploited("GHSA-jfh8-c2jp-5v3q", &log4j, &kev));
+        assert!(!is_exploited("GHSA-x", &[], &kev));
+        assert!(is_malicious("MAL-2026-1", &[]));
+        assert!(is_malicious("GHSA-x", &["MAL-2026-1".to_string()]));
+        assert!(!is_malicious("GHSA-x", &log4j));
+    }
 
     #[test]
     fn cache_is_used_only_when_modified_matches() {

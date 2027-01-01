@@ -12,6 +12,7 @@ use uuid::Uuid;
 pub struct AppState {
     pub ghosts: Arc<Mutex<HashMap<String, Ghost>>>,
     pub cancel: Arc<Mutex<Option<Arc<AtomicBool>>>>,
+    pub secret_cancel: Arc<Mutex<Arc<AtomicBool>>>,
 }
 
 fn resolve_profile(profile: Option<&str>) -> PathBuf {
@@ -352,6 +353,40 @@ pub async fn cve_scan(
     }
 
     Ok(crate::osv::scan(&parsed.deps, parsed.manifests).await)
+}
+
+#[tauri::command]
+pub async fn secret_scan(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    roots: Option<Vec<String>>,
+) -> Result<crate::secrets::SecretReport, String> {
+    let roots: Vec<PathBuf> = match roots {
+        Some(r) if !r.is_empty() => r.into_iter().map(PathBuf::from).collect(),
+        _ => vec![resolve_profile(None)],
+    };
+    crate::settings::check_roots(&roots)?;
+    let exclusions = crate::settings::load().exclusions;
+    let flag = Arc::new(AtomicBool::new(false));
+    *state.secret_cancel.lock().map_err(|e| e.to_string())? = flag.clone();
+
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::secrets::scan(&roots, &exclusions, &flag, |files, found, path| {
+            let _ = app.emit(
+                "secret-progress",
+                serde_json::json!({ "files": files, "found": found, "current_path": path }),
+            );
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn cancel_secret_scan(state: State<'_, AppState>) {
+    if let Ok(flag) = state.secret_cancel.lock() {
+        flag.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
 }
 
 #[tauri::command]

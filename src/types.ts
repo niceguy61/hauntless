@@ -97,6 +97,33 @@ export interface CveFinding {
   severity: string | null;
   fixed: string | null;
   url: string;
+  malicious: boolean;
+  exploited: boolean;
+}
+
+export interface SecretFinding {
+  label: string;
+  confidence: "high" | "medium";
+  file: string;
+  line: number;
+  preview: string;
+  tracked: boolean | null;
+}
+
+export interface SecretReport {
+  findings: SecretFinding[];
+  total: number;
+  files: number;
+  skipped_large: number;
+  unreadable: number;
+  cancelled: boolean;
+  duration_ms: number;
+}
+
+export interface SecretProgress {
+  files: number;
+  found: number;
+  current_path: string;
 }
 
 export interface CveReport {

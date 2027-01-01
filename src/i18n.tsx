@@ -10,6 +10,7 @@ const ko: Dict = {
   "nav.scan": "스캔",
   "nav.quarantine": "격리함",
   "nav.cve": "취약점",
+  "nav.secrets": "비밀키",
   "nav.dev": "개발 정리",
   "nav.settings": "설정",
   "nav.exorcise": "고스트 퇴치하기",
@@ -134,6 +135,31 @@ const ko: Dict = {
   "quar.purgeBody": "{n}개 항목 · {size} 을(를) 영구 삭제합니다. 이 작업은 되돌릴 수 없습니다.",
   "quar.purgeYes": "영구 삭제",
 
+  "secret.title": "비밀키 노출 검사",
+  "secret.desc":
+    "파일에 그대로 적힌 API 키, 토큰, 비밀번호를 찾습니다. 이 PC 안에서만 처리하고 값은 가려서 보여줍니다.",
+  "secret.skips":
+    "라이브러리와 캐시 폴더(node_modules, .git, target, venv, .terraform, AppData 등), 2MB 넘는 파일, 이미지·압축 같은 바이너리, 지난 Git 기록은 검사하지 않습니다.",
+  "secret.progress": "{n}개 파일 확인, {f}건 발견",
+  "secret.summary": "{files}개 파일에서 {n}건 발견 ({s}초)",
+  "secret.cancelled": "중간에 멈춰서 일부 파일만 검사한 결과입니다.",
+  "secret.notRead": "읽지 않은 파일: 2MB 초과 {large}개, 열 수 없음 {err}개",
+  "secret.none": "노출된 비밀키를 찾지 못했습니다.",
+  "secret.advice":
+    "Git에 포함된 키는 이미 공유됐을 수 있으니 먼저 발급처에서 폐기하고 새로 발급하세요. 파일에서 지우는 것만으로는 Git 기록에 남습니다.",
+  "secret.tracked": "Git에 포함됨",
+  "secret.untracked": "Git에 없음",
+  "secret.open": "폴더 열기",
+  "secret.high": "확실",
+  "secret.medium": "추정",
+  "secret.line": "{n}번째 줄",
+  "secret.more": "전체 {total}건 중 {n}건만 표시합니다. 폴더를 좁혀 다시 검사하세요.",
+  "secret.startHint": "폴더를 고르고 검사 시작을 누르세요.",
+
+  "cve.malicious": "악성 패키지",
+  "cve.maliciousAdvice":
+    "악성코드로 신고된 패키지입니다. 바로 제거하고, 이 PC에서 쓰던 키와 토큰을 교체하세요.",
+  "cve.exploited": "실제 공격에 사용됨",
   "cve.title": "취약점 검사 (CVE)",
   "cve.desc": "디스크의 의존성 파일을 읽어 OSV.dev로 알려진 취약점을 조회합니다.",
   "cve.scan": "검사 시작",
@@ -289,6 +315,7 @@ const en: Dict = {
   "nav.scan": "Scan",
   "nav.quarantine": "Quarantine",
   "nav.cve": "Vulnerabilities",
+  "nav.secrets": "Secrets",
   "nav.dev": "Dev cleanup",
   "nav.settings": "Settings",
   "nav.exorcise": "Exorcise Ghosts",
@@ -412,6 +439,31 @@ const en: Dict = {
   "quar.purgeBody": "{n} items · {size} will be permanently deleted. This cannot be undone.",
   "quar.purgeYes": "Delete permanently",
 
+  "secret.title": "Exposed secrets",
+  "secret.desc":
+    "Finds API keys, tokens and passwords written in files. Everything stays on this PC and values are masked.",
+  "secret.skips":
+    "Not checked: library and cache folders (node_modules, .git, target, venv, .terraform, AppData, etc.), files over 2 MB, binaries such as images and archives, and past Git history.",
+  "secret.progress": "{n} files checked, {f} found",
+  "secret.summary": "{n} found in {files} files ({s}s)",
+  "secret.cancelled": "Stopped early, so only some files were checked.",
+  "secret.notRead": "Files not read: {large} over 2 MB, {err} could not be opened",
+  "secret.none": "No exposed secrets found.",
+  "secret.advice":
+    "Keys in Git may already be shared, so revoke and reissue them first. Deleting them from the file leaves them in Git history.",
+  "secret.tracked": "In Git",
+  "secret.untracked": "Not in Git",
+  "secret.open": "Open folder",
+  "secret.high": "Certain",
+  "secret.medium": "Likely",
+  "secret.line": "line {n}",
+  "secret.more": "Showing {n} of {total}. Narrow the folder and scan again.",
+  "secret.startHint": "Choose folders and press Start scan.",
+
+  "cve.malicious": "Malicious package",
+  "cve.maliciousAdvice":
+    "Reported as malware. Remove it now and replace the keys and tokens used on this PC.",
+  "cve.exploited": "Exploited in attacks",
   "cve.title": "Vulnerability scan (CVE)",
   "cve.desc": "Reads dependency files on disk and queries OSV.dev for known vulnerabilities.",
   "cve.scan": "Start scan",

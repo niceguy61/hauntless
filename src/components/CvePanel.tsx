@@ -39,6 +39,8 @@ interface Group {
   items: CveFinding[];
   topSev: string | null;
   recommended: string | null;
+  malicious: boolean;
+  exploited: boolean;
 }
 
 function verCmp(a: string, b: string): number {
@@ -95,10 +97,14 @@ function groupFindings(findings: CveFinding[]): Group[] {
         items: [],
         topSev: f.severity,
         recommended: null,
+        malicious: false,
+        exploited: false,
       };
       map.set(key, g);
     }
     g.items.push(f);
+    g.malicious ||= f.malicious;
+    g.exploited ||= f.exploited;
   }
   const groups = [...map.values()];
   for (const g of groups) {
@@ -114,6 +120,8 @@ function groupFindings(findings: CveFinding[]): Group[] {
   }
   groups.sort(
     (a, b) =>
+      Number(b.malicious) - Number(a.malicious) ||
+      Number(b.exploited) - Number(a.exploited) ||
       sevRank(b.topSev) - sevRank(a.topSev) ||
       (b.recommended ? 1 : 0) - (a.recommended ? 1 : 0) ||
       b.items.length - a.items.length,
@@ -295,7 +303,10 @@ export function CvePanel({
     if (sevFilter) sg = sg.filter((g) => g.topSev === sevFilter);
     if (triage === "urgent")
       sg = sg.filter(
-        (g) => (g.topSev === "CRITICAL" || g.topSev === "HIGH") && g.recommended,
+        (g) =>
+          g.malicious ||
+          g.exploited ||
+          ((g.topSev === "CRITICAL" || g.topSev === "HIGH") && g.recommended),
       );
     else if (triage === "fixable") sg = sg.filter((g) => g.recommended);
     else if (triage === "nofix") sg = sg.filter((g) => !g.recommended);
@@ -583,7 +594,12 @@ export function CvePanel({
                         <p className="truncate text-xs text-faint">
                           {g.ecosystem} · {g.manifest}
                         </p>
-                        {g.recommended && (
+                        {g.malicious && (
+                          <p className="mt-0.5 text-xs font-semibold text-danger">
+                            {t("cve.maliciousAdvice")}
+                          </p>
+                        )}
+                        {g.recommended && !g.malicious && (
                           <p className="mt-0.5 text-xs font-semibold text-safe">
                             {t("cve.updateTo", { v: g.recommended })}
                           </p>
@@ -595,6 +611,16 @@ export function CvePanel({
                         >
                           {g.topSev ?? "UNKNOWN"} · {g.items.length}
                         </span>
+                        {g.malicious && (
+                          <span className="rounded-full bg-danger px-2.5 py-1 text-xs font-bold text-void">
+                            {t("cve.malicious")}
+                          </span>
+                        )}
+                        {g.exploited && (
+                          <span className="rounded-full bg-amber px-2.5 py-1 text-xs font-bold text-void">
+                            {t("cve.exploited")}
+                          </span>
+                        )}
                         <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => doTrace(g)}
@@ -602,12 +628,15 @@ export function CvePanel({
                           >
                             <GitBranch size={12} /> {t("cve.trace")}
                           </button>
-                          <button
-                            onClick={() => openFix(g)}
-                            className="inline-flex items-center gap-1 rounded-md border border-proton/40 bg-proton/15 px-2 py-0.5 text-xs font-bold text-proton hover:bg-proton/25"
-                          >
-                            <Wand2 size={12} /> {t("cve.patch")}
-                          </button>
+                          {/* 자동 패치는 설치 명령을 실행하므로 악성 패키지에는 열어 두지 않는다. */}
+                          {!g.malicious && (
+                            <button
+                              onClick={() => openFix(g)}
+                              className="inline-flex items-center gap-1 rounded-md border border-proton/40 bg-proton/15 px-2 py-0.5 text-xs font-bold text-proton hover:bg-proton/25"
+                            >
+                              <Wand2 size={12} /> {t("cve.patch")}
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -636,6 +665,11 @@ export function CvePanel({
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-1.5 text-sm font-medium text-ink">
                               {f.cve ?? f.vuln_id}
+                              {f.exploited && (
+                                <span className="rounded bg-amber px-1.5 text-xs font-bold text-void">
+                                  {t("cve.exploited")}
+                                </span>
+                              )}
                               <ExternalLink size={12} className="text-faint" />
                             </span>
                             <span className="mt-0.5 block truncate text-xs text-muted">

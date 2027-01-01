@@ -21,6 +21,7 @@ import {
   Search,
   X,
   Wrench,
+  KeyRound,
   LayoutDashboard,
   LayoutGrid,
   List,
@@ -49,12 +50,13 @@ import { QuarantinePanel } from "./components/QuarantinePanel";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { ThreatsDialog } from "./components/ThreatsDialog";
 import { CvePanel } from "./components/CvePanel";
+import { SecretPanel } from "./components/SecretPanel";
 import { DevPanel } from "./components/DevPanel";
 import { DashboardPanel } from "./components/DashboardPanel";
 import { CommandPalette, type Command } from "./components/CommandPalette";
 import { I18nContext, translate, useI18n, type Lang } from "./i18n";
 
-type View = "dashboard" | "scan" | "quarantine" | "cve" | "dev" | "settings";
+type View = "dashboard" | "scan" | "quarantine" | "cve" | "secrets" | "dev" | "settings";
 type Stage = "idle" | "scanning" | "review" | "result";
 type Filter = "all" | RiskLevel;
 type SortKey = "risk" | "size" | "name";
@@ -299,6 +301,7 @@ export default function App() {
     { id: "scan", label: t("nav.scan"), icon: <Radar size={16} />, run: () => setView("scan") },
     { id: "quar", label: t("nav.quarantine"), icon: <Archive size={16} />, run: () => { setView("quarantine"); loadQuarantine(); } },
     { id: "cve", label: t("nav.cve"), icon: <ShieldAlert size={16} />, run: () => setView("cve") },
+    { id: "secrets", label: t("nav.secrets"), icon: <KeyRound size={16} />, run: () => setView("secrets") },
     { id: "dev", label: t("nav.dev"), icon: <Wrench size={16} />, run: () => setView("dev") },
     { id: "settings", label: t("nav.settings"), icon: <SettingsIcon size={16} />, run: () => setView("settings") },
     { id: "scan-start", label: t("nav.exorcise"), icon: <Ghost size={16} />, run: () => startScan() },
@@ -367,6 +370,13 @@ export default function App() {
                 ? selectedRoots.join("  ")
                 : t("scope.profile", { path: profile || "..." })
             }
+          />
+        ) : view === "secrets" ? (
+          <SecretPanel
+            drives={drives}
+            selectedRoots={selectedRoots}
+            exclusions={appSettings?.exclusions ?? []}
+            onRootsChange={onSetRoots}
           />
         ) : view === "dev" ? (
           <DevPanel />
@@ -605,6 +615,7 @@ function Sidebar({
     { key: "scan", label: t("nav.scan"), icon: Radar },
     { key: "quarantine", label: t("nav.quarantine"), icon: Archive },
     { key: "cve", label: t("nav.cve"), icon: ShieldAlert },
+    { key: "secrets", label: t("nav.secrets"), icon: KeyRound },
     { key: "dev", label: t("nav.dev"), icon: Wrench },
     { key: "settings", label: t("nav.settings"), icon: SettingsIcon },
   ];
