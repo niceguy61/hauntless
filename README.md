@@ -5,162 +5,171 @@
 <h1 align="center">Hauntless</h1>
 
 <p align="center">
-  지운 뒤에도 <b>망령처럼</b> 남은 잔여 파일·폴더를 찾아 <b>퇴치</b>하고,<br/>
-  개발 캐시 · Docker · 의존성 취약점(CVE)까지 한 번에 정리하는 Windows 도구
+  앱을 지운 뒤에도 PC에 남은 파일을 찾아 정리하고,<br/>
+  프로젝트에 숨은 보안 위험까지 점검하는 Windows 앱
 </p>
 
 <p align="center">
-  <img alt="Tauri" src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white" />
-  <img alt="Rust" src="https://img.shields.io/badge/Rust-1.99-000?logo=rust" />
-  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" />
-  <img alt="Windows" src="https://img.shields.io/badge/Windows-10%2F11-0078D6?logo=windows" />
-  <img alt="License" src="https://img.shields.io/badge/hackathon-Kiro-ff2d55" />
+  <a href="https://github.com/niceguy61/hauntless/releases/latest"><img alt="최신 버전" src="https://img.shields.io/github/v/release/niceguy61/hauntless?label=%EC%B5%9C%EC%8B%A0%20%EB%B2%84%EC%A0%84&color=38bdf8" /></a>
+  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%2F11-0078D6" />
+  <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white" />
+  <img alt="Rust" src="https://img.shields.io/badge/Rust-000?logo=rust" />
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" />
 </p>
 
----
+<p align="center">
+  <a href="https://github.com/niceguy61/hauntless/releases/latest"><b>Windows용 내려받기</b></a> ·
+  <a href="#주요-기능">주요 기능</a> ·
+  <a href="#외부로-보내는-정보">외부로 보내는 정보</a> ·
+  <a href="#개발">개발</a>
+</p>
 
-## 스크린샷
+<p align="center">
+  <img src="docs/screenshots/01-dashboard.png" width="860" alt="정리할 수 있는 용량과 시스템 상태를 보여 주는 대시보드" />
+</p>
 
-| 실시간 대시보드 | 고스트 스캔 |
-|---|---|
-| ![대시보드](docs/screenshots/02-dashboard.png) | ![스캔](docs/screenshots/01-scan.png) |
+## 무엇을 하나요
 
-| 취약점 검사 (CVE) | 개발 정리 |
-|---|---|
-| ![CVE](docs/screenshots/03-cve.png) | ![개발 정리](docs/screenshots/04-dev.png) |
+- **남은 파일 정리:** 지운 앱의 데이터 폴더, 깨진 바로가기, 오래된 임시 파일, 잊고 있던 대용량 파일을 찾습니다.
+- **보안 점검:** 알려진 취약점, 악성 패키지, 파일에 그대로 적힌 비밀키를 찾습니다.
+- **개발 환경 정리:** npm, pip, Cargo 등의 캐시와 쓰지 않는 Docker 데이터를 비웁니다.
 
-| 격리함 | 설정 |
-|---|---|
-| ![격리함](docs/screenshots/05-quarantine.png) | ![설정](docs/screenshots/06-settings.png) |
-
----
-
-## 컨셉
-
-Windows 사용자 프로필에는 앱을 지운 뒤에도 찌꺼기가 쌓인다. Hauntless는 프로필/드라이브를
-스캔해 **"고스트"**를 찾아내고, **왜 고스트인지 근거를 설명한 뒤**, 사용자가 확인하면
-**되돌릴 수 있게(격리)** 안전하게 퇴치한다. 여기에 개발자 환경 정리까지 더했다.
-
-> 원칙: **발견·퇴치는 유쾌하게, 삭제는 정직하고 되돌릴 수 있게.**
-
-## 주요 기능
-
-### 👻 고스트 탐지 · 안전 삭제
-- **고아 앱 데이터** — 레지스트리 설치 목록과 대조해 제거된 앱의 잔여 AppData 폴더 탐지
-- **깨진 바로가기** — 대상이 사라진 `.lnk` (바탕화면·시작메뉴·최근 문서)
-- **폴더 단위 스캔** — 원하는 폴더를 하나 또는 여러 개 골라 그 폴더만 검사
-- **대용량 파일 전수 검색** — 프로필/선택 폴더/드라이브에서 모델·미디어·아카이브 탐지
-- **방치된 임시 파일**, **Windows.old**
-- 위험도·신뢰도·**원인 한 줄 설명**, 검색(`*.gguf`, `ext:onnx`, 와일드카드)
-- **트리맵** 보기(대용량 파일을 면적으로 시각화) + 삭제 전 **대상 미리보기·위험경고**
-- 삭제는 기본이 **격리(이동)** → 언제든 복구. 시스템 경로 하드 블록 + 감사 로그
-
-### 🛡 CVE 취약점 검증 (OSV.dev)
-- 디스크의 의존성 파일(`package-lock.json`, `requirements.txt`, `poetry.lock`, `go.mod`,
-  `Cargo.lock`, `pom.xml`, `packages.config`)에서 이름+버전 수집 → **OSV.dev 배치 조회**
-- 각 취약점의 **수정 버전(fixed)** 을 OSV 데이터에서 직접 추출 → "→ x.y.z 이상으로 업데이트"
-- **악성 패키지 경고** — 악성코드로 신고된 패키지(OpenSSF `MAL-`)를 맨 위에 표시
-- **실제 공격에 사용된 취약점 표시** — CISA KEV 목록과 대조해 먼저 고칠 항목 표시
-- **언어별 배지 필터** (Node.js / Go / Python / Rust / Java / .NET)
-- **원인 추적** — `package-lock.json`의 역방향 그래프로 **최상단 직접 의존성까지 재귀 추적**,
-  npm registry에서 **수정 포함 최소 버전 / latest** 계산
-- **원버튼 패치** — npm은 `package.json`을 수정(직접→버전업, 전이→`overrides` 고정) 후
-  `npm install` → 재설치해도 유지. Go/Python/Rust는 공식 커맨드(`go get -u`, `pip-audit --fix`,
-  `cargo update`) + "무엇이 바뀌었는지" 리포트
-
-### 🔑 비밀키 노출 검사
-- 선택한 폴더의 `.env`, 소스, 설정 파일에서 API 키·토큰·비밀번호 탐지 (PC 안에서만 처리, 값은 가려서 표시)
-- **Git에 포함된 파일인지** 함께 표시. 지난 Git 기록은 검사하지 않음
-
-### 🛠 개발 정리
-- **언어 캐시** — npm/yarn/pnpm/pip/go/Cargo/Gradle/NuGet/Maven 크기 산출 + 공식 명령으로 정리.
-  정리 전 **대상 미리보기(명령·용량)** + **민감경고**(재다운로드 필요 캐시)
-- **Docker** — 미설치→건너뜀 / 꺼짐→"Docker 시작" / 실행중→`system df` + 미사용 이미지·정지
-  컨테이너·빌드 캐시 정리 + **Docker Scout 취약점 검사**
-- **WSL** 배포판 상태, 설치된 개발 도구 감지 (언어 아이콘)
-
-### 📊 대시보드
-- 실시간 **CPU / GPU / RAM / VRAM** (nvidia-smi), 디스크별 잔여량
-- **정리 가능 용량**(개발 캐시 + Docker) 합산
-- **정리 이력** (SQLite) — 고스트 퇴치·캐시 정리·취약점 패치·Docker 정리 자동 기록
-
-### 🤖 AI 해설 · 🌐 한/영
-- 각 고스트가 무엇/왜 남았는지/지워도 되는지 자연어 설명
-- **설정 → AI(LLM)에서 Base URL·API Key·모델을 직접 입력** (OpenAI 호환 엔드포인트면 무엇이든 — NVIDIA/OpenAI/로컬 등)
-- NVIDIA 키 발급 가이드 내장 (`build.nvidia.com`)
-- 전체 UI 한국어/영어 전환
-
-## 기술 스택
-
-- **프론트엔드**: React 19 · TypeScript · Vite · Tailwind CSS v4 · Framer Motion · lucide-react
-- **백엔드 (Rust / Tauri 2)**: `sysinfo`(CPU/RAM/디스크) · `nvidia-smi`(GPU/VRAM) ·
-  `walkdir`+`rayon` · `winreg` · `lnk` · `reqwest`(NVIDIA/OSV/npm registry) · `rusqlite`(이력)
+찾은 파일은 왜 남았는지 이유와 위험도를 함께 보여 줍니다. 지울 때는 기본으로 격리함에 옮기므로 언제든 되돌릴 수 있습니다.
 
 ## 설치
 
-**[Releases](../../releases)** 에서 설치 파일을 받아 실행 (관리자 권한 불필요):
+1. [최신 릴리스](https://github.com/niceguy61/hauntless/releases/latest)에서 `Hauntless_<버전>_x64-setup.exe`를 받습니다.
+2. 실행해 설치합니다. 관리자 권한은 필요하지 않습니다.
 
-```
-Hauntless_0.2.0_x64-setup.exe
-```
+공인 인증서로 서명한 파일이 아니어서 Windows가 경고를 띄울 수 있습니다.
 
-v0.1.6부터는 새 버전이 나오면 앱이 알려주고 그 자리에서 업데이트합니다. v0.1.5 이하(MSI)에서는
-한 번만 직접 설치해야 합니다.
+새 버전이 나오면 앱이 알려 주고, **지금 업데이트**를 누르면 내려받아 설치한 뒤 다시 열립니다. 업데이트 파일은 서명을 확인한 뒤에만 설치합니다.
 
-v0.1.6까지의 이름은 GhostBuster였습니다. v0.1.6에서 업데이트하면 설정과 격리함을 그대로 이어받고 이전 앱은
-자동으로 제거됩니다. v0.1.5 이하(MSI)를 쓰고 있다면 설치 후 Windows 설정에서 GhostBuster를 제거해 주세요.
+<details>
+<summary><b>GhostBuster를 쓰고 있었다면</b></summary>
 
-## 빌드
+Hauntless의 이전 이름이 GhostBuster입니다.
+
+- **v0.1.6:** 앱 안에서 업데이트하면 설정, 정리 이력, 격리함을 그대로 이어받고 이전 앱은 자동으로 제거됩니다.
+- **v0.1.5 이하(MSI):** 설치 파일을 직접 실행한 뒤, Windows 설정의 앱 목록에서 GhostBuster를 제거해 주세요.
+
+</details>
+
+macOS용은 준비 중이며 아직 내려받을 수 있는 파일이 없습니다. 직접 빌드해 보려면 [MACOS.md](MACOS.md)를 참고하세요.
+
+## 주요 기능
+
+### 남은 파일 찾기
+
+원하는 폴더만 골라 빠르게 검사하거나, 사용자 프로필이나 드라이브 전체를 검사합니다.
+
+| 위험도별 목록 | 용량을 면적으로 보는 트리맵 |
+|---|---|
+| ![스캔 결과 목록](docs/screenshots/02-scan.png) | ![스캔 결과 트리맵](docs/screenshots/03-treemap.png) |
+
+- **지운 앱의 데이터 폴더:** 설치된 프로그램 목록과 대조해 주인이 없는 AppData 폴더를 찾습니다.
+- **깨진 바로가기, 오래된 임시 파일, Windows.old**
+- **대용량 파일:** AI 모델, 영상, 디스크 이미지, 압축 파일 등을 기준 용량에 따라 찾습니다.
+- **검색:** `*.gguf`, `ext:onnx`처럼 이름이나 확장자로 좁힙니다.
+- **바이러스 검사:** 지우기 전에 선택한 파일을 Windows Defender로 검사할 수 있습니다.
+
+앱 데이터 폴더, 바로가기, 임시 파일은 사용자 프로필이 검사 범위에 들어 있을 때만 찾습니다.
+
+### 취약점과 악성 패키지
+
+<img src="docs/screenshots/04-vulnerabilities.png" width="860" alt="악성 패키지와 실제 공격에 사용된 취약점이 맨 위에 표시된 검사 결과" />
+
+프로젝트의 의존성 파일을 읽어 [OSV.dev](https://osv.dev)에서 알려진 취약점을 조회합니다. 급한 것부터 볼 수 있도록 다음 순서로 보여 줍니다.
+
+1. **악성 패키지:** 악성코드로 신고된 버전을 쓰고 있으면 가장 먼저 경고합니다.
+2. **실제 공격에 사용된 취약점:** 미국 CISA의 [KEV 목록](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)에 있는 항목을 표시합니다.
+3. **그 밖의 취약점:** 심각도 순으로 보여 주고, 수정된 버전이 있으면 함께 알려 줍니다.
+
+**원인 추적**은 npm에서 어떤 직접 의존성이 문제의 패키지를 가져왔는지 찾습니다. **패치**는 실행할 내용을 먼저 보여 준 뒤 적용합니다. 한 번 조회한 취약점 정보는 저장해 두고, 바뀐 것만 다시 받아 다음 검사가 빨라집니다.
+
+| 언어 | 읽는 파일 |
+|---|---|
+| Node.js | `package-lock.json`, `yarn.lock` |
+| Python | `requirements.txt`, `poetry.lock` |
+| Rust | `Cargo.lock` |
+| Go | `go.mod` |
+| Java | `pom.xml` |
+| .NET | `packages.config` |
+
+### 비밀키 노출 검사
+
+<img src="docs/screenshots/05-secrets.png" width="860" alt="파일별로 찾은 비밀키와 Git 포함 여부를 보여 주는 화면" />
+
+`.env`, 소스 코드, 설정 파일에 그대로 적힌 API 키, 토큰, 비밀번호를 찾습니다. 검사는 PC 안에서만 하고 값은 가려서 보여 줍니다. **Git에 포함된 파일인지**도 표시하므로 이미 공유됐을 수 있는 키부터 교체할 수 있습니다. 지난 Git 기록은 검사하지 않습니다.
+
+### 개발 환경 정리와 격리함
+
+| 캐시와 Docker 정리 | 되돌릴 수 있는 격리함 |
+|---|---|
+| ![개발 환경 정리](docs/screenshots/06-dev-cleanup.png) | ![격리함](docs/screenshots/07-quarantine.png) |
+
+- **언어별 캐시:** 크기와 실행할 명령을 먼저 보여 주고, 다시 내려받아야 하는 캐시는 따로 알립니다.
+- **Docker:** 쓰지 않는 이미지, 멈춘 컨테이너, 빌드 캐시를 비우고 Docker Scout로 이미지의 취약점을 봅니다.
+- **격리함:** 옮겨 둔 파일을 원래 자리로 되돌리거나 완전히 삭제합니다. Windows 시스템 폴더는 지울 수 없게 막아 둡니다.
+
+### 그 밖에
+
+- **대시보드:** 정리할 수 있는 용량, CPU·메모리·GPU·디스크 상태, 지금까지의 정리 이력
+- **AI 해설(선택):** 파일이 무엇인지, 지워도 되는지 설명합니다. 설정에서 OpenAI 호환 API의 주소와 키를 넣으면 쓸 수 있습니다.
+- **한국어와 영어 화면**
+
+## 외부로 보내는 정보
+
+파일 내용과 찾은 비밀키는 외부로 보내지 않습니다. 기능에 따라 다음 정보만 주고받습니다.
+
+| 기능 | 연결하는 곳 | 보내는 정보 |
+|---|---|---|
+| 취약점 검사 | OSV.dev, CISA | 패키지 이름과 버전(OSV.dev만) |
+| 원인 추적과 패치 | npm 등 패키지 저장소 | 패키지 이름과 버전 |
+| 업데이트 확인 | GitHub | 없음(최신 버전 정보를 내려받음) |
+| AI 해설 | 설정에 입력한 API 주소 | 선택한 항목의 이름, 경로, 크기, 파일 수, 수정 시기, 찾은 이유 |
+| Docker 이미지 검사 | Docker Scout | `docker scout` 명령이 처리 |
+| 화면의 서비스 로고 | Google | 로고를 내려받을 사이트 주소 |
+
+## 개발
+
+Node.js 22 이상, Rust(stable-msvc), Visual Studio C++ 빌드 도구, WebView2가 필요합니다.
 
 ```powershell
-# 요구사항: Node 22+, Rust(stable-msvc), MSVC 빌드툴, WebView2
 npm install
 npm run tauri dev      # 개발 실행
-npm run tauri build    # 설치 파일 패키징 (target/release/bundle/nsis)
+npm run tauri build    # 설치 파일 만들기
 ```
 
-### 릴리스
+AI 해설의 기본값은 `.env`의 `NVIDIA_API_KEY`, `NVIDIA_BASE_URL`, `NVIDIA_MODEL`로도 넣을 수 있습니다.
+
+화면은 React와 TypeScript, 나머지는 Rust와 Tauri 2로 만들었습니다.
+
+```
+src/                 화면 (components, lib, i18n.tsx)
+src-tauri/src/
+  scanner/           남은 파일과 대용량 파일 찾기
+  deps.rs osv.rs     의존성 파일 읽기, 취약점 조회
+  origin.rs autofix.rs   원인 추적, 패치
+  secrets.rs         비밀키 검사
+  dev_env.rs docker.rs   캐시와 Docker 정리
+  safety.rs          격리, 복구, 보호 경로
+scripts/release.mjs  서명된 설치 파일과 업데이트 정보 만들기
+```
+
+<details>
+<summary><b>릴리스 만들기</b></summary>
 
 ```powershell
 aws sso login --profile sso
 $env:AWS_PROFILE = "sso"
-npm run release                                  # 서명된 설치 파일과 latest.json 생성
-npm run release -- --publish --notes notes.md    # 위 빌드 후 GitHub 릴리스 공개
+npm run release                                  # 서명된 설치 파일과 latest.json 만들기
+npm run release -- --publish --notes notes.md    # 빌드한 뒤 GitHub 릴리스로 공개
 ```
 
-업데이터 서명 키는 AWS Parameter Store(`/ghostbuster/updater/*`)에서 읽습니다(이전 이름의 경로지만
-같은 키를 계속 써야 기존 설치본이 업데이트를 받으므로 바꾸지 않습니다). 모든 공개 릴리스에는
-`latest.json`이 있어야 합니다. 빠지면 설치된 앱이 업데이트를 찾지 못합니다.
+- 업데이터 서명 키는 AWS Parameter Store의 `/ghostbuster/updater/*`에서 읽습니다. 이전 이름의 경로지만, 같은 키를 계속 써야 설치된 앱이 업데이트를 받을 수 있으므로 바꾸지 않습니다.
+- 모든 공개 릴리스에는 `latest.json`이 있어야 합니다. 빠지면 설치된 앱이 업데이트를 찾지 못합니다.
 
-### AI 해설 (선택) — `.env`
+</details>
 
-```ini
-NVIDIA_API_KEY=nvapi-...
-NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
-NVIDIA_MODEL=z-ai/glm-5.3-flash
-NVIDIA_TIMEOUT=120
-NVIDIA_TEMPERATURE=0.3
-NVIDIA_MAXTOKEN=2560
-```
-
-## 구조
-
-```
-src/                      # React UI
-  components/             # DashboardPanel, ScanStage, GhostCard, CvePanel, DevPanel,
-                          # SettingsPanel, QuarantinePanel, ConfirmDialog, ResultStage,
-                          # ThreatsDialog, LangIcon, GhostMark
-  lib/api.ts  lib/search.ts
-  i18n.tsx                # 한/영
-src-tauri/src/
-  scanner/                # inventory, large_files, orphans
-  deps.rs osv.rs origin.rs autofix.rs   # 의존성 스캔 → 취약점 → 부모 추적 → 패치
-  dev_env.rs docker.rs metrics.rs history.rs
-  safety.rs settings.rs system.rs defender.rs ai.rs commands.rs
-docs/screenshots/         # README 스크린샷
-```
-
-## 로드맵
-- AI 해설 일괄 요약 · 예약 스캔 · 실배포용 코드서명(OV/EV)
-
-<p align="center"><sub>Kiro Hackathon · 👻 Hauntless</sub></p>
+<p align="center"><sub>Kiro Hackathon에서 시작한 프로젝트입니다. 스크린샷은 예시 폴더와 예시 데이터로 찍었습니다.</sub></p>
