@@ -12,13 +12,14 @@
 <p align="center">
   <a href="https://github.com/niceguy61/hauntless/releases/latest"><img alt="최신 버전" src="https://img.shields.io/github/v/release/niceguy61/hauntless?label=%EC%B5%9C%EC%8B%A0%20%EB%B2%84%EC%A0%84&color=38bdf8" /></a>
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%2F11-0078D6" />
+  <img alt="macOS 10.15 이상(초기 버전)" src="https://img.shields.io/badge/macOS-10.15%2B%20%EC%B4%88%EA%B8%B0%20%EB%B2%84%EC%A0%84-555?logo=apple" />
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white" />
   <img alt="Rust" src="https://img.shields.io/badge/Rust-000?logo=rust" />
   <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/niceguy61/hauntless/releases/latest"><b>Windows용 내려받기</b></a> ·
+  <a href="https://github.com/niceguy61/hauntless/releases/latest"><b>내려받기</b></a> ·
   <a href="#주요-기능">주요 기능</a> ·
   <a href="#외부로-보내는-정보">외부로 보내는 정보</a> ·
   <a href="#개발">개발</a>
@@ -38,12 +39,14 @@
 
 ## 설치
 
+### Windows
+
 1. [최신 릴리스](https://github.com/niceguy61/hauntless/releases/latest)에서 `Hauntless_<버전>_x64-setup.exe`를 받습니다.
 2. 실행해 설치합니다. 관리자 권한은 필요하지 않습니다.
 
 공인 인증서로 서명한 파일이 아니어서 Windows가 경고를 띄울 수 있습니다.
 
-새 버전이 나오면 앱이 알려 주고, **지금 업데이트**를 누르면 내려받아 설치한 뒤 다시 열립니다. 업데이트 파일은 서명을 확인한 뒤에만 설치합니다.
+Windows에서는 새 버전이 나오면 앱이 알려 주고, **지금 업데이트**를 누르면 내려받아 설치한 뒤 다시 열립니다. 업데이트 파일은 서명을 확인한 뒤에만 설치합니다.
 
 <details>
 <summary><b>GhostBuster를 쓰고 있었다면</b></summary>
@@ -55,7 +58,13 @@ Hauntless의 이전 이름이 GhostBuster입니다.
 
 </details>
 
-macOS용은 준비 중이며 아직 내려받을 수 있는 파일이 없습니다. 직접 빌드해 보려면 [MACOS.md](MACOS.md)를 참고하세요.
+### macOS (초기 버전)
+
+1. [최신 릴리스](https://github.com/niceguy61/hauntless/releases/latest)에서 `Hauntless_<버전>_universal.dmg`를 받습니다. Intel과 Apple Silicon Mac에서 함께 쓰는 파일입니다.
+2. 파일을 열고 Hauntless를 응용 프로그램 폴더로 옮깁니다.
+3. Apple의 공증을 받지 않은 앱이라 처음 열 때 macOS가 막습니다. 한 번 열어 본 뒤 **시스템 설정 > 개인정보 보호 및 보안**에서 **그래도 열기**를 누르세요. ([Apple 안내](https://support.apple.com/ko-kr/102445))
+
+아직 기능을 충분히 확인하지 못한 초기 버전입니다. 자동 업데이트를 지원하지 않으므로 새 버전은 직접 내려받아야 합니다. 지운 앱의 데이터 폴더 찾기와 Windows Defender 검사처럼 Windows에만 있는 기능은 동작하지 않습니다. 직접 빌드하는 방법과 제한 사항은 [MACOS.md](MACOS.md)에 있습니다.
 
 ## 주요 기능
 

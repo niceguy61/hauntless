@@ -37,9 +37,11 @@ npm run tauri build -- --target universal-apple-darwin
 
 ## Notes / limitations on macOS
 
-- **Un-signed DMG**: Gatekeeper will warn. Open with right-click → Open, or:
+- **Un-signed DMG**: the app is not notarized, so macOS blocks the first launch.
+  Try to open it once, then use System Settings → Privacy & Security → Open Anyway, or:
   `xattr -dr com.apple.quarantine /Applications/Hauntless.app`
   For distribution, sign & notarize with an Apple Developer ID (Tauri `bundle.macOS`).
+- **No automatic updates** yet: download new versions from the Releases page.
 - **No registry** on macOS → registry-based "orphan app data" detection is disabled
   (icons/shortcuts/temp/large-file scans still work).
 - **Windows Defender (MpCmdRun)** and **WSL** features are skipped.
