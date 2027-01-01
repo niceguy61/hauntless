@@ -9,6 +9,7 @@ mod deps;
 mod dev_env;
 mod docker;
 mod history;
+mod last_used;
 mod metrics;
 mod models;
 mod origin;

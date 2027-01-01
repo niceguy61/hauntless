@@ -31,6 +31,8 @@ pub struct AppEntry {
     pub version: Option<String>,
     /// 앱이 등록한 크기. 0이면 등록하지 않았다.
     pub size: u64,
+    /// 마지막으로 쓴 때. 기록이 없으면 None.
+    pub last_used: Option<i64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -47,10 +49,15 @@ pub struct Leftovers {
 }
 
 pub fn list() -> AppList {
-    let mut apps: Vec<AppEntry> = inventory::installed_apps()
+    let found: Vec<InstalledApp> = inventory::installed_apps()
         .into_iter()
         .filter(|a| !a.hidden && a.uninstall.is_some() && normalize(&a.name) != "hauntless")
+        .collect();
+    let used = crate::last_used::collect(&found);
+    let mut apps: Vec<AppEntry> = found
+        .into_iter()
         .map(|a| AppEntry {
+            last_used: used.get(&a.id).copied(),
             id: a.id,
             name: a.name.trim().to_string(),
             publisher: a.publisher,
@@ -321,7 +328,7 @@ fn subfolders(dir: &Path) -> Vec<PathBuf> {
         .unwrap_or_default()
 }
 
-fn location(app: &InstalledApp) -> Option<PathBuf> {
+pub fn location(app: &InstalledApp) -> Option<PathBuf> {
     let s = expand_env(app.install_location.as_deref()?.trim().trim_matches('"'));
     let s = s.trim_end_matches(['\\', '/']);
     (!s.is_empty()).then(|| PathBuf::from(s)).filter(|p| p.is_absolute())
@@ -366,7 +373,7 @@ fn publishers(app: &InstalledApp) -> HashSet<String> {
 }
 
 /// 앱 폴더에 쓰일 만한 이름들. 이름 전체가 같을 때만 맞는 것으로 본다.
-fn names(app: &InstalledApp) -> HashSet<String> {
+pub fn names(app: &InstalledApp) -> HashSet<String> {
     let mut out: Vec<String> = Vec::new();
     let plain = app.name.split('(').next().unwrap_or_default().trim();
     let mut words: Vec<&str> = plain.split_whitespace().collect();

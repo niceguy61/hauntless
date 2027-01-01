@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Archive, ExternalLink, Loader2, PackageX, RefreshCw, Search } from "lucide-react";
 import type { AppEntry, AppList, DeleteReport, Leftovers } from "../types";
-import { api, formatBytes } from "../lib/api";
+import { api, formatBytes, relativeAge } from "../lib/api";
 import { useI18n } from "../i18n";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 const POLL_MS = 2000;
+
+type Sort = "name" | "size" | "unused";
 
 type Step =
   | { at: "list" }
@@ -20,12 +22,12 @@ export function AppsPanel({
   onQuarantineChange: () => void;
   onOpenQuarantine: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [list, setList] = useState<AppList | null>(null);
   const [step, setStep] = useState<Step>({ at: "list" });
   const [asking, setAsking] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<"name" | "size">("name");
+  const [sort, setSort] = useState<Sort>("name");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -139,7 +141,13 @@ export function AppsPanel({
   const q = query.trim().toLowerCase();
   const apps = (list?.apps ?? [])
     .filter((a) => `${a.name} ${a.publisher ?? ""}`.toLowerCase().includes(q))
-    .sort((a, b) => (sort === "size" ? b.size - a.size : a.name.localeCompare(b.name)));
+    .sort((a, b) => {
+      if (sort === "size") return b.size - a.size;
+      // 기록이 없는 앱은 안 쓰는 앱인지 알 수 없으므로 뒤로 보낸다.
+      if (sort === "unused" && a.last_used !== b.last_used)
+        return (a.last_used ?? Infinity) - (b.last_used ?? Infinity);
+      return a.name.localeCompare(b.name);
+    });
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -188,14 +196,16 @@ export function AppsPanel({
               </label>
               <select
                 value={sort}
-                onChange={(e) => setSort(e.target.value as "name" | "size")}
+                onChange={(e) => setSort(e.target.value as Sort)}
                 aria-label={t("apps.sort")}
                 className="rounded-lg border border-line bg-panel2 px-2 py-2 text-xs text-ink"
               >
                 <option value="name">{t("apps.byName")}</option>
                 <option value="size">{t("apps.bySize")}</option>
+                <option value="unused">{t("apps.byUnused")}</option>
               </select>
             </div>
+            <p className="mb-3 text-xs text-faint">{t("apps.usedNote")}</p>
             {apps.length === 0 && <p className="text-sm text-muted">{t("apps.none")}</p>}
             <div className="space-y-1.5">
               {apps.map((a) => (
@@ -228,7 +238,12 @@ export function AppsPanel({
                     </>
                   ) : (
                     <>
-                      <span className="shrink-0 text-xs tabular-nums text-muted">
+                      <span className="shrink-0 text-xs text-muted">
+                        {a.last_used
+                          ? t("proj.lastUsed", { age: relativeAge(a.last_used, lang) })
+                          : t("apps.noRecord")}
+                      </span>
+                      <span className="w-16 shrink-0 text-right text-xs tabular-nums text-muted">
                         {a.size > 0 ? formatBytes(a.size) : ""}
                       </span>
                       <button
